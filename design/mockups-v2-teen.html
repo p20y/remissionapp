@@ -1,0 +1,636 @@
+<title>Remission — Teen Mockups (v2)</title>
+<style>
+  :root{
+    --bg:#F2F6F4; --ink:#24313B; --sub:#5E7078; --card:#FFFFFF; --line:#DCE6E2;
+    --blue:#56706E; --green:#7FA99B;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#131C22; --ink:#E6EEF1; --sub:#93A6AE; --card:#1C2830; --line:#2C3B44; }
+  }
+  :root[data-theme="dark"]{ --bg:#131C22; --ink:#E6EEF1; --sub:#93A6AE; --card:#1C2830; --line:#2C3B44; }
+  :root[data-theme="light"]{ --bg:#F2F6F4; --ink:#24313B; --sub:#5E7078; --card:#FFFFFF; --line:#DCE6E2; }
+
+  *{box-sizing:border-box}
+  body{background:var(--bg); color:var(--ink);
+    font-family:"Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+    margin:0; padding:48px 24px 80px; line-height:1.5;}
+  .wrap{max-width:1180px; margin:0 auto}
+  .eyebrow{font-size:11px; letter-spacing:.14em; text-transform:uppercase; color:var(--blue); font-weight:600}
+  h1{font-size:clamp(28px,4vw,40px); font-weight:600; margin:6px 0 10px; text-wrap:balance}
+  .lede{color:var(--sub); max-width:66ch; margin:0 0 6px; font-size:15.5px}
+  .changelog{max-width:66ch; margin:14px 0 8px; padding:14px 16px; background:var(--card); border:1px solid var(--line); border-radius:14px; font-size:12.5px; color:var(--sub)}
+  .changelog b{color:var(--ink)}
+  .changelog li{margin:3px 0}
+  .grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:40px 28px; margin-top:36px}
+  .cell{display:flex; flex-direction:column; align-items:center}
+  .cap{max-width:320px; margin-top:16px}
+  .cap h3{font-size:15px; margin:0 0 4px; font-weight:600}
+  .cap h3 span{color:var(--blue); font-weight:600; font-size:11px; letter-spacing:.12em; text-transform:uppercase; display:block; margin-bottom:2px}
+  .cap p{font-size:13px; color:var(--sub); margin:0}
+  .cap p b.fix{color:#A85D60}
+
+  /* ---------- phone frame ---------- */
+  .ph{width:300px; height:660px; border-radius:44px; padding:10px; background:#0E1418;
+    box-shadow:0 24px 48px rgba(15,30,40,.18), 0 2px 6px rgba(15,30,40,.12); flex:none}
+  .scr{position:relative; width:100%; height:100%; border-radius:35px; overflow:hidden;
+    display:flex; flex-direction:column;
+    --a-bg:#F7FAF9; --a-card:#FFFFFF; --a-ink:#263640; --a-sub:#6B7E8A; --a-line:#E3EAE7;
+    --a-blue:#56706E; --a-blue-soft:#E3EFEE; --a-green:#7FA99B; --a-green-soft:#E7F1EC;
+    --a-coral:#A85D60; --a-coral-soft:#F3E4E4; --a-amber:#96762E; --a-amber-soft:#F6EBD3;
+    --a-sky:#AED4D6; --a-sky-soft:#EAF5F5;
+    background:var(--a-bg); color:var(--a-ink);
+    font-size:15px; line-height:1.3}
+  .notch{position:absolute; top:8px; left:50%; transform:translateX(-50%); width:86px; height:22px;
+    background:#0E1418; border-radius:12px; z-index:6}
+  .sbar{display:flex; justify-content:space-between; padding:12px 22px 4px; font-size:11px; font-weight:600; color:var(--a-sub)}
+  .body{flex:1; overflow:hidden; padding:6px 16px 12px; display:flex; flex-direction:column; gap:7px; position:relative}
+  .tabs{display:flex; border-top:1px solid var(--a-line); background:var(--a-card); padding:9px 6px 14px}
+  .tab{flex:1; text-align:center; font-size:10px; color:var(--a-sub); font-weight:600}
+  .tab i{display:block; width:19px; height:19px; margin:0 auto 3px; border-radius:7px; background:var(--a-line)}
+  .tab.on{color:var(--a-blue)}
+  .tab.on i{background:var(--a-blue-soft); outline:1.5px solid var(--a-blue)}
+
+  /* scroll affordance — issue #1 & #5 */
+  .scrollhint{position:absolute; left:0; right:0; bottom:0; height:44px; z-index:5;
+    background:linear-gradient(to bottom, transparent, var(--a-bg)); display:flex; align-items:flex-end; justify-content:center; pointer-events:none}
+  .scrollhint b{font-size:9px; color:var(--a-sub); background:var(--a-card); border:1px solid var(--a-line);
+    border-radius:99px; padding:2px 10px; margin-bottom:4px; font-weight:700; letter-spacing:.08em}
+
+  /* ---------- shared app components (teen: bigger, rounder) ---------- */
+  .h-row{display:flex; justify-content:space-between; align-items:baseline}
+  .h1a{font-size:22px; font-weight:700}
+  .sub{color:var(--a-sub); font-size:13.5px}
+  .lbl{font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--a-sub); font-weight:700}
+  .card{background:var(--a-card); border:1px solid var(--a-line); border-radius:20px; padding:11px 13px}
+  .chip{display:inline-block; padding:8px 14px; border-radius:999px; border:1.5px solid var(--a-line);
+    background:var(--a-card); font-size:13px; font-weight:600; color:var(--a-sub)}
+  .chip.on{background:var(--a-blue-soft); border-color:var(--a-blue); color:var(--a-blue)}
+  .chip.g{background:var(--a-green-soft); border-color:transparent; color:var(--a-green)}
+  .chips{display:flex; flex-wrap:wrap; gap:6px}
+  .btn{display:block; text-align:center; padding:14px; border-radius:18px; font-weight:700; font-size:15px;
+    background:var(--a-blue); color:#fff}
+  .btn.sage{background:var(--a-green)}
+  .btn.coral{background:var(--a-coral); font-size:16.5px; padding:17px; border-radius:20px;
+    box-shadow:0 8px 18px rgba(168,93,96,.35)}
+  .btn.ghost{background:var(--a-card); color:var(--a-blue); border:1.5px solid var(--a-blue); box-shadow:none; padding:12px; font-size:14px}
+  .row{display:flex; gap:8px}
+  .grow{flex:1}
+  .stat{flex:1; background:var(--a-card); border:1px solid var(--a-line); border-radius:16px; padding:9px 10px}
+  .stat b{display:block; font-size:16.5px}
+  .stat span{font-size:11px; color:var(--a-sub)}
+  .seg{display:flex; gap:4px}
+  .seg b{flex:1; text-align:center; padding:9px 0; border-radius:12px; background:var(--a-card);
+    border:1.5px solid var(--a-line); font-size:12px; color:var(--a-sub); font-weight:600}
+  .seg b.on{background:var(--a-blue); border-color:var(--a-blue); color:#fff}
+  .pill{font-size:12px; font-weight:700; padding:5px 11px; border-radius:99px}
+  .pill.no{background:var(--a-green-soft); color:var(--a-green)}
+  .pill.b{background:var(--a-blue-soft); color:var(--a-blue)}
+  .dot{width:7px; height:7px; border-radius:50%; display:inline-block}
+  .foot-note{font-size:10px; color:var(--a-sub); text-align:center; padding:2px 8px 0; font-style:italic}
+  .stepper{display:flex; align-items:center; gap:14px; justify-content:center}
+  .stepper button{width:34px; height:34px; border-radius:50%; border:1.5px solid var(--a-line); background:var(--a-card); color:var(--a-blue); font-size:17px; font-weight:700; line-height:1}
+  .stepper b{font-size:20px; min-width:24px; text-align:center}
+  .textin{background:var(--a-bg); border:1.5px solid var(--a-line); border-radius:14px; padding:11px 13px; font-size:13px; color:var(--a-sub)}
+  .switch{width:36px; height:22px; border-radius:99px; background:var(--a-line); position:relative; flex:none}
+  .switch.on{background:var(--a-green)}
+  .switch i{position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.25)}
+  .switch.on i{left:16px}
+  .swrow{display:flex; justify-content:space-between; align-items:center; padding:9px 1px; border-bottom:1px solid var(--a-line); font-size:13.5px; font-weight:600}
+  .swrow:last-child{border-bottom:none}
+  .menurow{display:flex; align-items:center; gap:11px; background:var(--a-card); border:1px solid var(--a-line);
+    border-radius:16px; padding:13px 14px; font-size:14px; font-weight:600}
+  .menurow i{width:34px; height:34px; border-radius:11px; flex:none; display:flex; align-items:center; justify-content:center}
+  .menurow span{margin-left:auto; color:var(--a-sub)}
+
+  /* mood faces */
+  .faces{display:flex; gap:7px; justify-content:space-between}
+  .face{flex:1; text-align:center}
+  .face .fc{width:100%; aspect-ratio:1; max-width:46px; margin:0 auto; border-radius:50%;
+    border:2px solid var(--a-line); background:var(--a-card); display:flex; align-items:center; justify-content:center}
+  .face.on .fc{border-color:var(--a-green); background:var(--a-green-soft)}
+  .face b{display:block; font-size:9.5px; color:var(--a-sub); margin-top:3px; font-weight:700}
+  .face.on b{color:var(--a-green)}
+
+  /* big tap zones for belly map — issue #2 */
+  .zone-big{fill:var(--a-sky-soft); stroke:var(--a-sky); stroke-width:2}
+  .zone-big.on{fill:var(--a-green); fill-opacity:.3; stroke:var(--a-green); stroke-width:2.6}
+  .zone-t{font-size:8.5px; fill:#41565E; font-weight:700; text-anchor:middle}
+
+  /* stool cards, teen version: bigger, fewer per row */
+  .stool2{display:grid; grid-template-columns:repeat(4,1fr); gap:7px}
+  .stool2 .sc{text-align:center}
+  .stool2 .ic{width:100%; aspect-ratio:1; border-radius:14px; background:var(--a-card); border:2px solid var(--a-line);
+    display:flex; align-items:center; justify-content:center; padding:6px}
+  .stool2 .ic.on{border-color:var(--a-green); background:var(--a-green-soft)}
+  .stool2 b{font-size:10px; display:block; margin-top:3px; color:var(--a-ink)}
+  .stool2 span{font-size:8.5px; color:var(--a-sub); display:block}
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">Remission · v2 mockup set · ages 10–18 · does not replace design/mockups.html</div>
+  <h1>The teen version: fewer questions, bigger buttons, kinder details</h1>
+  <p class="lede">A second, parallel mockup set aimed squarely at 10–18-year-olds. Same brand, same severity language, but every screen carries fewer decisions, plainer words, and larger touch targets. Adds the missing login experience, a real More menu, mood capture, and gentler streaks.</p>
+  <div class="changelog">
+    <b>What this version fixes (from the v1 critique):</b>
+    <ul style="margin:8px 0 0; padding-left:18px">
+      <li><b>#1 Over-packed screens</b> — check-in is 4 short steps with one idea each; packed screens show an explicit "scrolls" affordance instead of pretending everything fits</li>
+      <li><b>#2 Body-map risk</b> — draw mode is gone from the core flow; five big labeled tap zones on a simple belly figure, buildable in a day</li>
+      <li><b>#3 Mood was claimed but never captured</b> — mood faces are now step 1 of the check-in, and Home's mood tile shows what you actually picked</li>
+      <li><b>#4 Streak pressure</b> — "12 of your last 14 days" replaces the breakable hard streak; sick days can't wipe it out</li>
+      <li><b>#5 Static-mock limits</b> — scroll fades, tap targets ≥44pt, and step-per-idea pacing are encoded in the layouts so implementing agents inherit the intent</li>
+      <li><b>New: login experience</b> (start-without-account first), <b>More menu</b> with every destination, <b>Settings</b> with save-your-data account upgrade, and an <b>Emergency card</b></li>
+    </ul>
+  </div>
+
+  <div class="grid">
+
+    <!-- 01 · WELCOME / LOGIN -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="grow"></div>
+          <svg viewBox="0 0 80 80" width="72" height="72" style="margin:0 auto">
+            <circle cx="40" cy="40" r="36" fill="var(--a-green-soft)"/>
+            <path d="M40 18 Q56 34 56 46 A16 16 0 0 1 24 46 Q24 34 40 18 Z" fill="var(--a-green)"/>
+          </svg>
+          <div class="h1a" style="text-align:center">Remission</div>
+          <div class="sub" style="text-align:center">Your IBD companion. Track how you feel, spot your patterns, and show your doctor what's really going on.</div>
+          <div class="grow"></div>
+          <div class="btn sage">Start now — no account needed</div>
+          <div class="btn ghost">I already have an account</div>
+          <div class="foot-note">You can add an account later so your data is safe if you switch phones. Under 13? Ask a parent to help you set up.</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>01 · Welcome</span>Start in seconds, sign in optional</h3>
+      <p><b class="fix">NEW ·</b> The login experience v1 never had. Anonymous start is the primary action — a kid mid-flare shouldn't meet a signup wall. The account exists to protect data, so that's how it's framed.</p></div>
+    </div>
+
+    <!-- 02 · SIGN IN -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h-row" style="margin-top:6px"><span class="sub">‹ Back</span><span></span></div>
+          <div class="h1a">Welcome back</div>
+          <div class="sub">Sign in and your logs come with you.</div>
+          <div class="lbl" style="margin-top:8px">Email</div>
+          <div class="textin">you@example.com</div>
+          <div class="btn" style="margin-top:6px">Email me a sign-in link</div>
+          <div class="sub" style="text-align:center">No passwords to remember — we send a magic link.</div>
+          <div class="row" style="align-items:center; margin:10px 0 2px">
+            <div class="grow" style="height:1px; background:var(--a-line)"></div>
+            <span class="sub">or</span>
+            <div class="grow" style="height:1px; background:var(--a-line)"></div>
+          </div>
+          <div class="btn ghost">Use a password instead</div>
+          <div class="grow"></div>
+          <div class="foot-note">New here? Go back and tap "Start now" — you don't need an account to begin.</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>02 · Sign in</span>Magic link first</h3>
+      <p><b class="fix">NEW ·</b> Email-link sign-in as the default — teens forget passwords, and it maps directly to Firebase email-link auth. Password path kept as the secondary option.</p></div>
+    </div>
+
+    <!-- 03 · ONBOARDING -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h-row" style="margin-top:6px"><span class="sub">Setup</span><span class="sub">Takes about a minute</span></div>
+          <div class="h1a">Tell us a little about you</div>
+          <div class="lbl" style="margin-top:4px">What should we call you?</div>
+          <div class="textin">Anisha</div>
+          <div class="lbl" style="margin-top:4px">Age</div>
+          <div class="stepper" style="justify-content:flex-start"><button>−</button><b>15</b><button>+</button></div>
+          <div class="lbl" style="margin-top:4px">Diagnosis</div>
+          <div class="chips"><span class="chip on">Crohn's</span><span class="chip">Ulcerative colitis</span><span class="chip">Not sure yet</span></div>
+          <div class="lbl" style="margin-top:4px">Foods that bother you <span style="text-transform:none; font-weight:500">(skip if unsure)</span></div>
+          <div class="chips">
+            <span class="chip on">Dairy</span><span class="chip">Spicy</span><span class="chip">Fried</span><span class="chip">Gluten</span><span class="chip">＋ Add</span>
+          </div>
+          <div class="card" style="background:var(--a-blue-soft); border-color:transparent">
+            <div class="sub" style="color:var(--a-blue)">Since you're 15, we'll ask a couple of quick school-life questions in your check-ins. You can turn that off anytime.</div>
+          </div>
+          <div class="grow"></div>
+          <div class="btn">Let's go</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>03 · Setup</span>One screen, one minute</h3>
+      <p>Onboarding collapsed from two screens to one — name, age, diagnosis, triggers. Treatment type and everything else moves to Settings, where it can wait. "Not sure yet" is a valid diagnosis answer for the newly-diagnosed.</p></div>
+    </div>
+
+    <!-- 04 · HOME -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h1a" style="margin-top:6px">Hey Anisha</div>
+          <div class="sub">Tuesday, Aug 4 · logged <b style="color:var(--a-green)">12 of your last 14 days</b></div>
+          <div class="card" style="background:var(--a-green-soft); border-color:transparent">
+            <div class="sub" style="color:var(--a-green); font-weight:600">Today looks steady. Nice.</div>
+          </div>
+          <div class="row">
+            <div class="stat"><span>Mood</span><b>Okay</b></div>
+            <div class="stat"><span>Pain</span><b>2 / 10</b></div>
+            <div class="stat"><span>Bathroom</span><b>3×</b></div>
+          </div>
+          <div class="btn sage">✓ Do today's check-in</div>
+          <div class="card">
+            <div class="h-row"><b style="font-size:13.5px">Humira</b><span class="pill b">Friday</span></div>
+            <div class="sub" style="margin-top:2px">Dr. Patel visit · Aug 12</div>
+          </div>
+          <div class="row">
+            <div class="card grow" style="background:var(--a-sky-soft); border-color:transparent; padding:10px 6px; text-align:center">
+              <div class="sub" style="color:var(--a-blue); font-weight:700; font-size:12px">Breathe</div>
+            </div>
+            <div class="card grow" style="background:var(--a-sky-soft); border-color:transparent; padding:10px 6px; text-align:center">
+              <div class="sub" style="color:var(--a-blue); font-weight:700; font-size:12px">Recipes</div>
+            </div>
+            <div class="card grow" style="background:var(--a-sky-soft); border-color:transparent; padding:10px 6px; text-align:center">
+              <div class="sub" style="color:var(--a-blue); font-weight:700; font-size:12px">For my doctor</div>
+            </div>
+          </div>
+          <div class="grow"></div>
+          <div class="btn coral">I'm having a flare</div>
+        </div>
+        <div class="tabs">
+          <div class="tab on"><i></i>Home</div><div class="tab"><i></i>Track</div><div class="tab"><i></i>Calendar</div><div class="tab"><i></i>More</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>04 · Home</span>Less dashboard, more "what now"</h3>
+      <p><b class="fix">FIX #3, #4 ·</b> Mood tile now shows the mood actually captured in step 1 of the check-in. Streak reframed as "12 of your last 14 days" — a sick day can't zero it. Check-in gets a big obvious button instead of hiding in a tab.</p></div>
+    </div>
+
+    <!-- 05 · CHECK-IN 1: MOOD & FEELING -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h-row" style="margin-top:6px"><span class="sub">✕ Close</span><span class="sub">1 of 4</span></div>
+          <div class="h1a">How are you today?</div>
+
+          <div class="lbl" style="margin-top:6px">Mood</div>
+          <div class="faces">
+            <div class="face"><div class="fc"><svg viewBox="0 0 24 24" width="26"><circle cx="8.5" cy="10" r="1.6" fill="var(--a-sub)"/><circle cx="15.5" cy="10" r="1.6" fill="var(--a-sub)"/><path d="M7.5 14.5 Q12 19 16.5 14.5" stroke="var(--a-sub)" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div><b>Great</b></div>
+            <div class="face on"><div class="fc"><svg viewBox="0 0 24 24" width="26"><circle cx="8.5" cy="10" r="1.6" fill="var(--a-green)"/><circle cx="15.5" cy="10" r="1.6" fill="var(--a-green)"/><path d="M8 15 Q12 17.5 16 15" stroke="var(--a-green)" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div><b>Okay</b></div>
+            <div class="face"><div class="fc"><svg viewBox="0 0 24 24" width="26"><circle cx="8.5" cy="10" r="1.6" fill="var(--a-sub)"/><circle cx="15.5" cy="10" r="1.6" fill="var(--a-sub)"/><line x1="8" y1="15.5" x2="16" y2="15.5" stroke="var(--a-sub)" stroke-width="1.8" stroke-linecap="round"/></svg></div><b>Meh</b></div>
+            <div class="face"><div class="fc"><svg viewBox="0 0 24 24" width="26"><circle cx="8.5" cy="10" r="1.6" fill="var(--a-sub)"/><circle cx="15.5" cy="10" r="1.6" fill="var(--a-sub)"/><path d="M8 16.5 Q12 14 16 16.5" stroke="var(--a-sub)" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div><b>Low</b></div>
+            <div class="face"><div class="fc"><svg viewBox="0 0 24 24" width="26"><circle cx="8.5" cy="10" r="1.6" fill="var(--a-sub)"/><circle cx="15.5" cy="10" r="1.6" fill="var(--a-sub)"/><path d="M8 17 Q12 13.5 16 17" stroke="var(--a-sub)" stroke-width="1.8" fill="none" stroke-linecap="round"/><path d="M6.5 7.5 L10 9" stroke="var(--a-sub)" stroke-width="1.4" stroke-linecap="round"/><path d="M17.5 7.5 L14 9" stroke="var(--a-sub)" stroke-width="1.4" stroke-linecap="round"/></svg></div><b>Rough</b></div>
+          </div>
+
+          <div class="h-row" style="margin-top:8px"><span class="lbl">Pain</span><b style="font-size:14px">2/10</b></div>
+          <div style="position:relative; height:8px; border-radius:99px; background:var(--a-line); margin:0 9px">
+            <div style="position:absolute; left:0; top:0; height:100%; width:20%; border-radius:99px; background:var(--a-green)"></div>
+            <div style="position:absolute; top:50%; left:20%; width:20px; height:20px; border-radius:50%; background:var(--a-green); border:3px solid var(--a-card); box-shadow:0 1px 4px rgba(15,30,40,.3); transform:translate(-50%,-50%)"></div>
+          </div>
+
+          <div class="lbl" style="margin-top:8px">Energy</div>
+          <div class="seg"><b>Wiped out</b><b class="on">Okay</b><b>Lots</b></div>
+
+          <div class="lbl" style="margin-top:8px">Sleep last night</div>
+          <div class="seg"><b>Bad</b><b class="on">Fine</b><b>Great</b></div>
+
+          <div class="grow"></div>
+          <div class="btn sage">Next ›</div>
+          <div class="foot-note">4 quick steps · you can skip anything</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>05 · Check-in 1 of 4</span>Mood, pain, energy, sleep</h3>
+      <p><b class="fix">FIX #1, #3 ·</b> One idea per screen: how do you feel. Mood faces are now actually captured (fixing the dangling Home tile), and sleep collapses to a 3-option feel instead of hour math.</p></div>
+    </div>
+
+    <!-- 06 · CHECK-IN 2: BELLY MAP (TAP ZONES) -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h-row" style="margin-top:6px"><span class="sub">‹ Back</span><span class="sub">2 of 4</span></div>
+          <div class="h1a">Where does it hurt?</div>
+          <div class="sub">Tap all the spots that hurt. Skip if nothing does.</div>
+
+          <div style="display:flex; justify-content:center">
+            <svg viewBox="0 0 220 240" style="width:100%; max-width:196px">
+              <ellipse cx="110" cy="22" rx="15" ry="16" fill="#F6D3B5" stroke="#E3AD82" stroke-width="1.6"/>
+              <path d="M104 36 L116 36 L114.5 46 L105.5 46 Z" fill="#F6D3B5" stroke="#E3AD82" stroke-width="1.4"/>
+              <path d="M86 50 Q78 72 80 110 Q81 150 88 196 L132 196 Q139 150 140 110 Q142 72 134 50 Q122 44 110 44 Q98 44 86 50 Z"
+                fill="#F6D3B5" stroke="#E3AD82" stroke-width="1.6"/>
+              <path d="M84 54 Q72 62 70 96 Q69 118 73 138 Q76 141 80 139 Q77 118 79 96 Q81 68 90 58 Z" fill="#F6D3B5" stroke="#E3AD82" stroke-width="1.4"/>
+              <path d="M136 54 Q148 62 150 96 Q151 118 147 138 Q144 141 140 139 Q143 118 141 96 Q139 68 130 58 Z" fill="#F6D3B5" stroke="#E3AD82" stroke-width="1.4"/>
+              <path d="M94 196 Q91 218 93 236 L101 236 Q100 216 102 198 Z" fill="#F6D3B5" stroke="#E3AD82" stroke-width="1.4"/>
+              <path d="M126 196 Q129 218 127 236 L119 236 Q120 216 118 198 Z" fill="#F6D3B5" stroke="#E3AD82" stroke-width="1.4"/>
+
+              <ellipse class="zone-big" cx="110" cy="92" rx="34" ry="20"/>
+              <text class="zone-t" x="110" y="95">Upper belly</text>
+              <ellipse class="zone-big" cx="82" cy="132" rx="20" ry="24"/>
+              <text class="zone-t" x="82" y="135">Left</text>
+              <ellipse class="zone-big on" cx="138" cy="132" rx="20" ry="24"/>
+              <text class="zone-t" x="138" y="135">Right</text>
+              <ellipse class="zone-big" cx="110" cy="132" rx="16" ry="16"/>
+              <text class="zone-t" x="110" y="135">Middle</text>
+              <ellipse class="zone-big on" cx="110" cy="172" rx="30" ry="18"/>
+              <text class="zone-t" x="110" y="175">Lower belly</text>
+            </svg>
+          </div>
+          <div class="chips" style="justify-content:center">
+            <span class="chip">My whole belly</span><span class="chip">Somewhere else</span>
+          </div>
+
+          <div class="lbl" style="margin-top:4px">What does it feel like?</div>
+          <div class="chips">
+            <span class="chip on">Crampy</span><span class="chip">Sharp</span><span class="chip">Burning</span><span class="chip">Achy</span><span class="chip on">Bloated</span>
+          </div>
+          <div class="grow"></div>
+          <div class="btn sage">Next ›</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>06 · Check-in 2 of 4</span>Five big tap zones, no draw mode</h3>
+      <p><b class="fix">FIX #2 ·</b> The risky freehand draw mode is gone. Five large labeled zones (each ≥44pt) cover what a GI actually asks — "where does it hurt?" — and an agent can build this in a day. "Somewhere else" catches joints/head without a second diagram.</p></div>
+    </div>
+
+    <!-- 07 · CHECK-IN 3: BATHROOM -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h-row" style="margin-top:6px"><span class="sub">‹ Back</span><span class="sub">3 of 4</span></div>
+          <div class="h1a">Bathroom stuff</div>
+          <div class="sub">Totally normal to track this — it's the most useful info for your doctor.</div>
+
+          <div class="lbl" style="margin-top:4px">How many times today?</div>
+          <div class="stepper" style="justify-content:flex-start"><button>−</button><b>4</b><button>+</button></div>
+
+          <div class="lbl" style="margin-top:6px">What did it look like?</div>
+          <div class="stool2">
+            <div class="sc"><div class="ic"><svg viewBox="0 0 36 36" width="26" height="26"><circle cx="12" cy="14" r="6" fill="#8B5E3C"/><circle cx="24" cy="12" r="7" fill="#8B5E3C"/><circle cx="16" cy="25" r="6" fill="#8B5E3C"/></svg></div><b>Hard</b><span>little lumps</span></div>
+            <div class="sc"><div class="ic"><svg viewBox="0 0 36 18" width="28" height="14"><rect x="2" y="3" width="32" height="12" rx="6" fill="#C1935F"/></svg></div><b>Firm</b><span>sausage-y</span></div>
+            <div class="sc"><div class="ic on"><svg viewBox="0 0 36 16" width="28" height="12"><rect x="2" y="3" width="32" height="10" rx="5" fill="#D4A876"/></svg></div><b>Smooth</b><span>just right</span></div>
+            <div class="sc"><div class="ic"><svg viewBox="0 0 36 20" width="28" height="16"><ellipse cx="12" cy="10" rx="8" ry="6" fill="#E3C39A"/><ellipse cx="25" cy="12" rx="7" ry="5.5" fill="#E3C39A"/></svg></div><b>Soft</b><span>blobby</span></div>
+            <div class="sc"><div class="ic"><svg viewBox="0 0 36 20" width="28" height="16"><ellipse cx="9" cy="9" rx="5" ry="4" fill="#EAD3B0"/><ellipse cx="19" cy="7" rx="4.5" ry="3.6" fill="#EAD3B0"/><ellipse cx="27" cy="11" rx="5" ry="4" fill="#EAD3B0"/><ellipse cx="14" cy="15" rx="4.5" ry="3.6" fill="#EAD3B0"/></svg></div><b>Mushy</b><span>falling apart</span></div>
+            <div class="sc"><div class="ic"><svg viewBox="0 0 36 16" width="28" height="12"><path d="M2 8 Q6 3 10 8 T18 8 T26 8 T34 8 L34 13 Q30 16 26 13 T18 13 T10 13 T2 13 Z" fill="#F0E0C4"/></svg></div><b>Liquid</b><span>watery</span></div>
+            <div class="sc"><div class="ic"><b style="font-size:15px; color:var(--a-sub)">?</b></div><b>Didn't look</b><span>that's fine</span></div>
+            <div class="sc"><div class="ic"><b style="font-size:15px; color:var(--a-sub)">–</b></div><b>Didn't go</b><span>today</span></div>
+          </div>
+
+          <div class="swrow" style="margin-top:2px">Any blood? <div class="switch"><i></i></div></div>
+          <div class="swrow">Had to rush to get there? <div class="switch on"><i></i></div></div>
+
+          <div class="grow"></div>
+          <div class="btn sage">Next ›</div>
+          <div class="scrollhint"><b>SCROLLS ↓</b></div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>07 · Check-in 3 of 4</span>Bathroom, in plain words</h3>
+      <p><b class="fix">FIX #1 ·</b> Bristol types renamed to kid-plain words ("Mushy — falling apart") with "Didn't look" and "Didn't go" as guilt-free outs. Frequency, urgency and blood collapse to a stepper + two switches. The scroll fade marks that this screen really scrolls.</p></div>
+    </div>
+
+    <!-- 08 · CHECK-IN 4: WRAP UP -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h-row" style="margin-top:6px"><span class="sub">‹ Back</span><span class="sub">4 of 4</span></div>
+          <div class="h1a">Last bits</div>
+
+          <div class="lbl" style="margin-top:4px">Anything else going on?</div>
+          <div class="chips">
+            <span class="chip">Fever</span><span class="chip on">Felt sick / nauseous</span><span class="chip">Joint pain</span>
+            <span class="chip">Mouth sores</span><span class="chip">Skin stuff</span><span class="chip">Super tired</span><span class="chip">Other…</span>
+          </div>
+
+          <div class="lbl" style="margin-top:6px">Water today</div>
+          <div class="stepper" style="justify-content:flex-start"><button>−</button><b>5</b><button>+</button></div>
+
+          <div class="card" style="background:var(--a-sky-soft); border-color:transparent">
+            <div class="lbl" style="color:var(--a-blue)">School today</div>
+            <div class="seg" style="margin-top:5px"><b class="on">Went, all good</b><b>Went, was hard</b><b>Missed it</b></div>
+            <div class="sub" style="margin-top:5px">Stress level</div>
+            <div class="seg" style="margin-top:3px"><b class="on">Chill</b><b>Some</b><b>A lot</b></div>
+          </div>
+
+          <div class="lbl" style="margin-top:2px">Want to add a note?</div>
+          <div class="textin">Optional…</div>
+
+          <div class="grow"></div>
+          <div class="btn sage">Done — save my day</div>
+          <div class="foot-note">Just for you and whoever you choose to show. Not medical advice.</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>08 · Check-in 4 of 4</span>Wrap-up with school built in</h3>
+      <p><b class="fix">FIX #1 ·</b> The teen school questions shrank from a full 8-field step to one card with two segmented rows — went / was hard / missed, plus stress. Other-symptoms chips and water live here too, so the whole check-in stays at 4 steps.</p></div>
+    </div>
+
+    <!-- 09 · FLARE CONFIRM -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="grow"></div>
+          <div class="card" style="background:var(--a-coral-soft); border-color:transparent; text-align:center; padding:18px 14px">
+            <b style="font-size:17px; color:var(--a-coral)">Sorry you're feeling rough.</b>
+            <div class="sub" style="margin-top:4px">Let's get it logged fast — same 4 steps, and you can skip anything. Rest comes first.</div>
+          </div>
+          <div class="btn coral">Log my flare</div>
+          <div class="btn ghost">Breathe with me first</div>
+          <div class="card">
+            <div class="lbl" style="color:var(--a-coral)">Tell someone?</div>
+            <div class="sub" style="margin-top:3px">If you feel really bad — a lot of blood, can't keep water down, bad fever — tell an adult and call your GI team.</div>
+            <div class="chips" style="margin-top:6px"><span class="chip">View my emergency card ›</span></div>
+          </div>
+          <div class="grow"></div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>09 · Flare moment</span>Kind, fast, and safe</h3>
+      <p><b class="fix">NEW ·</b> For a younger user, the flare button gets one gentle intermediate screen: empathy, a fast path into the same 4-step check-in flagged as a flare, an offer to breathe first, and a plain-words "tell an adult" safety note with the emergency card one tap away.</p></div>
+    </div>
+
+    <!-- 10 · MORE MENU -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h1a" style="margin-top:6px">More</div>
+          <div class="menurow"><i style="background:var(--a-blue-soft)"><svg viewBox="0 0 24 24" width="16"><rect x="4" y="3" width="16" height="18" rx="3" fill="none" stroke="var(--a-blue)" stroke-width="1.8"/><line x1="8" y1="9" x2="16" y2="9" stroke="var(--a-blue)" stroke-width="1.8"/><line x1="8" y1="13" x2="16" y2="13" stroke="var(--a-blue)" stroke-width="1.8"/></svg></i>My medications<span>›</span></div>
+          <div class="menurow"><i style="background:var(--a-green-soft)"><svg viewBox="0 0 24 24" width="16"><path d="M12 4 Q17 9 17 13 A5 5 0 0 1 7 13 Q7 9 12 4 Z" fill="var(--a-green)"/></svg></i>Breathing<span>›</span></div>
+          <div class="menurow"><i style="background:var(--a-amber-soft)"><svg viewBox="0 0 24 24" width="16"><circle cx="12" cy="12" r="8" fill="none" stroke="var(--a-amber)" stroke-width="1.8"/><path d="M12 8 v4 l3 2" stroke="var(--a-amber)" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></i>Food &amp; recipes<span>›</span></div>
+          <div class="menurow"><i style="background:var(--a-sky-soft)"><svg viewBox="0 0 24 24" width="16"><path d="M4 18 L9 11 L13 14 L20 5" stroke="var(--a-blue)" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></i>Bathroom trends<span>›</span></div>
+          <div class="menurow"><i style="background:var(--a-blue-soft)"><svg viewBox="0 0 24 24" width="16"><rect x="4" y="4" width="16" height="14" rx="3" fill="none" stroke="var(--a-blue)" stroke-width="1.8"/><path d="M8 21 h8" stroke="var(--a-blue)" stroke-width="1.8" stroke-linecap="round"/></svg></i>For my doctor<span>›</span></div>
+          <div class="menurow"><i style="background:var(--a-coral-soft)"><svg viewBox="0 0 24 24" width="16"><path d="M12 3 L20 7 V12 Q20 18 12 21 Q4 18 4 12 V7 Z" fill="none" stroke="var(--a-coral)" stroke-width="1.8"/><path d="M12 8 v4" stroke="var(--a-coral)" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.5" r="1" fill="var(--a-coral)"/></svg></i>Emergency card<span>›</span></div>
+          <div class="menurow"><i style="background:var(--a-line)"><svg viewBox="0 0 24 24" width="16"><circle cx="12" cy="12" r="3" fill="none" stroke="var(--a-sub)" stroke-width="1.8"/><path d="M12 4 v2 M12 18 v2 M4 12 h2 M18 12 h2 M6.5 6.5 l1.4 1.4 M16 16 l1.4 1.4 M6.5 17.5 l1.4 -1.4 M16 8 l1.4 -1.4" stroke="var(--a-sub)" stroke-width="1.6" stroke-linecap="round"/></svg></i>Settings<span>›</span></div>
+          <div class="grow"></div>
+          <div class="foot-note">Remission never shares your data without you choosing to.</div>
+        </div>
+        <div class="tabs">
+          <div class="tab"><i></i>Home</div><div class="tab"><i></i>Track</div><div class="tab"><i></i>Calendar</div><div class="tab on"><i></i>More</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>10 · More menu</span>Every destination, one list</h3>
+      <p><b class="fix">NEW ·</b> v1 never actually showed the More tab. Seven rows cover the full app: meds, breathing, food/recipes, trends, doctor summary, emergency card, settings — no feature is orphaned without a menu home.</p></div>
+    </div>
+
+    <!-- 11 · MEDICATIONS (TEEN SIMPLE) -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h1a" style="margin-top:6px">My medications</div>
+          <div class="sub">Taken 27 of your last 30 doses. Solid.</div>
+          <div class="card">
+            <div class="h-row"><b style="font-size:14px">Humira shot</b><span class="pill b">Friday 6 pm</span></div>
+            <div class="sub" style="margin:3px 0 7px">Next spot: <b>left thigh</b> · fridge out 30 min before</div>
+            <div class="btn ghost" style="padding:9px">Remind me</div>
+          </div>
+          <div class="card">
+            <div class="h-row"><b style="font-size:14px">Mesalamine pill</b><span class="pill no">Morning ✓</span></div>
+            <div class="sub" style="margin:3px 0 7px">Tonight's dose · 8:00 pm</div>
+            <div class="btn sage" style="padding:11px">✓ I took it</div>
+          </div>
+          <div class="card" style="background:var(--a-sky-soft); border-color:transparent">
+            <div class="sub" style="color:var(--a-blue)">After your shot, we'll ask two quick questions about how the spot feels — takes 10 seconds.</div>
+          </div>
+          <div class="grow"></div>
+          <div class="btn">＋ Add a medication</div>
+        </div>
+        <div class="tabs">
+          <div class="tab"><i></i>Home</div><div class="tab"><i></i>Track</div><div class="tab"><i></i>Calendar</div><div class="tab on"><i></i>More</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>11 · Medications</span>"I took it" is the whole job</h3>
+      <p><b class="fix">FIX #1, #4 ·</b> One big sage "I took it" button per due dose; adherence phrased warmly ("27 of your last 30 — solid") instead of a percentage. The post-dose ask is trailed as "two quick questions," not a form.</p></div>
+    </div>
+
+    <!-- 12 · CALENDAR + PATTERNS -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h-row" style="margin-top:6px"><div class="h1a">August</div><span class="sub">‹ &nbsp; ›</span></div>
+          <div class="card">
+            <svg viewBox="0 0 252 124" style="width:100%">
+              <g font-size="9" fill="var(--a-sub)" text-anchor="middle">
+                <text x="18" y="12">M</text><text x="54" y="12">T</text><text x="90" y="12">W</text>
+                <text x="126" y="12">T</text><text x="162" y="12">F</text><text x="198" y="12">S</text><text x="234" y="12">S</text>
+              </g>
+              <g font-size="10" fill="var(--a-ink)" text-anchor="middle">
+                <text x="198" y="40">1</text><text x="234" y="40">2</text>
+                <text x="18" y="76">3</text><text x="54" y="76">4</text><text x="90" y="76">5</text><text x="126" y="76">6</text><text x="162" y="76">7</text><text x="198" y="76">8</text><text x="234" y="76">9</text>
+                <text x="18" y="112">10</text><text x="54" y="112">11</text><text x="90" y="112">12</text>
+              </g>
+              <circle cx="54" cy="70" r="14" fill="none" stroke="var(--a-blue)" stroke-width="1.5"/>
+              <circle cx="198" cy="48" r="3.4" fill="var(--a-green)"/><circle cx="234" cy="48" r="3.4" fill="var(--a-green)"/>
+              <circle cx="18" cy="84" r="3.4" fill="var(--a-green)"/><circle cx="54" cy="84" r="3.4" fill="var(--a-green)"/>
+              <circle cx="90" cy="84" r="3.4" fill="var(--a-amber)"/><circle cx="126" cy="84" r="3.4" fill="var(--a-coral)"/>
+              <circle cx="162" cy="84" r="3.4" fill="var(--a-amber)"/>
+            </svg>
+          </div>
+          <div class="chips">
+            <span class="chip g"><span class="dot" style="background:var(--a-green)"></span> Good</span>
+            <span class="chip"><span class="dot" style="background:var(--a-amber)"></span> Iffy</span>
+            <span class="chip"><span class="dot" style="background:var(--a-coral)"></span> Flare</span>
+          </div>
+          <div class="lbl" style="margin-top:4px">Things we noticed</div>
+          <div class="card">
+            <div class="sub"><b style="color:var(--a-ink)">Bad sleep → rougher days.</b> After nights you marked "Bad," 7 of 9 next days had more pain. Might be worth telling Dr. Patel.</div>
+          </div>
+          <div class="card">
+            <div class="sub"><b style="color:var(--a-ink)">Stress shows up in the bathroom.</b> High-stress days were followed by more bathroom trips about two-thirds of the time.</div>
+          </div>
+          <div class="grow"></div>
+          <div class="foot-note">From your own logs — patterns, not diagnoses.</div>
+          <div class="scrollhint"><b>SCROLLS ↓</b></div>
+        </div>
+        <div class="tabs">
+          <div class="tab"><i></i>Home</div><div class="tab"><i></i>Track</div><div class="tab on"><i></i>Calendar</div><div class="tab"><i></i>More</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>12 · Calendar + patterns</span>"Things we noticed"</h3>
+      <p><b class="fix">FIX #1, #5 ·</b> Same merged Calendar+Insights as v1, but insights read as short sentences a 12-year-old can parse ("Bad sleep → rougher days"), the legend says "Iffy" instead of "Maybe a flare," and the scroll affordance is explicit.</p></div>
+    </div>
+
+    <!-- 13 · BREATHING -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h1a" style="margin-top:6px">Breathe</div>
+          <div class="sub">A moment to pause, reset, and breathe.</div>
+          <div class="card" style="text-align:center; padding:22px 12px">
+            <svg viewBox="0 0 100 100" width="96" height="96" style="margin:0 auto">
+              <circle cx="50" cy="50" r="46" fill="var(--a-sky-soft)"/>
+              <circle cx="50" cy="50" r="32" fill="var(--a-green)" opacity=".8"/>
+            </svg>
+            <b style="font-size:15px; display:block; margin-top:6px">Breathe in… 3</b>
+            <span class="sub">Box breathing · round 1 of 4</span>
+          </div>
+          <div class="row">
+            <div class="card grow" style="text-align:center"><b style="font-size:13px">Box</b><div class="sub">4·4·4·4</div></div>
+            <div class="card grow" style="text-align:center; border-color:var(--a-green)"><b style="font-size:13px; color:var(--a-green)">Bee hum</b><div class="sub">hum it out</div></div>
+            <div class="card grow" style="text-align:center"><b style="font-size:13px">4-7-8</b><div class="sub">sleepy one</div></div>
+          </div>
+          <div class="grow"></div>
+          <div class="btn sage">Start</div>
+        </div>
+        <div class="tabs">
+          <div class="tab"><i></i>Home</div><div class="tab"><i></i>Track</div><div class="tab"><i></i>Calendar</div><div class="tab on"><i></i>More</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>13 · Breathe</span>Pick a card, press start</h3>
+      <p>Three techniques as picker cards under one big pacer — "Bee hum" and "the sleepy one" instead of clinical names. Same feature as v1, half the reading.</p></div>
+    </div>
+
+    <!-- 14 · EMERGENCY CARD -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h1a" style="margin-top:6px">My emergency card</div>
+          <div class="sub">Show this to any adult or doctor if you need help fast.</div>
+          <div class="card" style="border-color:var(--a-coral); border-width:2px">
+            <div class="lbl" style="color:var(--a-coral)">I have Crohn's disease</div>
+            <div class="sub" style="margin-top:4px"><b style="color:var(--a-ink)">Anisha · 15</b></div>
+            <div class="sub">Medications: Humira, Mesalamine</div>
+            <div class="sub">Allergies: none noted</div>
+          </div>
+          <div class="menurow"><i style="background:var(--a-coral-soft)"><b style="color:var(--a-coral); font-size:13px">☎</b></i>Mom — 555-0134<span>Call</span></div>
+          <div class="menurow"><i style="background:var(--a-blue-soft)"><b style="color:var(--a-blue); font-size:13px">☎</b></i>Dr. Patel (GI) — 555-0188<span>Call</span></div>
+          <div class="card" style="background:var(--a-amber-soft); border-color:transparent">
+            <div class="sub" style="color:var(--a-amber)"><b>When to get help now:</b> lots of blood, can't keep water down, high fever, or pain that keeps getting worse.</div>
+          </div>
+          <div class="grow"></div>
+          <div class="btn ghost">Edit my card</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>14 · Emergency card</span>Made to be handed to an adult</h3>
+      <p><b class="fix">NEW ·</b> The product plan's emergency info, redesigned as a card a kid can show someone: diagnosis, meds, allergies, two tap-to-call contacts, and plain-words "get help now" signs. Useful, age-appropriate, and buildable in a day.</p></div>
+    </div>
+
+    <!-- 15 · SETTINGS -->
+    <div class="cell">
+      <div class="ph"><div class="scr"><div class="notch"></div>
+        <div class="sbar"><span>9:41</span><span>●●●</span></div>
+        <div class="body">
+          <div class="h1a" style="margin-top:6px">Settings</div>
+          <div class="card" style="background:var(--a-green-soft); border-color:transparent">
+            <div class="lbl" style="color:var(--a-green)">Keep your data safe</div>
+            <div class="sub" style="margin-top:3px">You're using Remission without an account. Add an email so your logs survive a lost or new phone.</div>
+            <div class="btn sage" style="margin-top:7px; padding:11px">Add my email</div>
+          </div>
+          <div class="swrow">Daily check-in reminder <div class="switch on"><i></i></div></div>
+          <div class="swrow">School &amp; life questions <div class="switch on"><i></i></div></div>
+          <div class="swrow">Cycle tracking <div class="switch"><i></i></div></div>
+          <div class="menurow" style="margin-top:2px"><i style="background:var(--a-blue-soft)"><b style="color:var(--a-blue); font-size:12px">👤</b></i>My profile &amp; triggers<span>›</span></div>
+          <div class="menurow"><i style="background:var(--a-line)"><b style="color:var(--a-sub); font-size:12px">⇩</b></i>Export my data<span>›</span></div>
+          <div class="menurow"><i style="background:var(--a-coral-soft)"><b style="color:var(--a-coral); font-size:12px">✕</b></i>Delete everything<span>›</span></div>
+          <div class="grow"></div>
+          <div class="foot-note">Your data belongs to you. Export or delete it anytime.</div>
+        </div>
+        <div class="tabs">
+          <div class="tab"><i></i>Home</div><div class="tab"><i></i>Track</div><div class="tab"><i></i>Calendar</div><div class="tab on"><i></i>More</div>
+        </div>
+      </div></div>
+      <div class="cap"><h3><span>15 · Settings</span>Account upgrade, toggles, and data rights</h3>
+      <p><b class="fix">NEW ·</b> The account-upgrade nudge lives here (not as a nag) — framed as "keep your data safe." Check-in reminder, teen questions, and cycle tracking are user-controllable toggles; export/delete are first-class, matching the architecture's privacy commitments.</p></div>
+    </div>
+
+  </div>
+</div>
