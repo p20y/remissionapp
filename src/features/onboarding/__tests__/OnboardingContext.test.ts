@@ -1,4 +1,4 @@
-import { addFoodTrigger, isTeenAge, normalizeTrigger } from '../OnboardingContext';
+import { addFoodTrigger, deriveProfileFlags, isTeenAge, normalizeTrigger } from '../OnboardingContext';
 
 describe('isTeenAge', () => {
   it.each([
@@ -11,6 +11,21 @@ describe('isTeenAge', () => {
     [99, false],
   ])('isTeenAge(%i) === %s', (age, expected) => {
     expect(isTeenAge(age)).toBe(expected);
+  });
+});
+
+describe('deriveProfileFlags', () => {
+  it.each([
+    [10, true, false],
+    [10, false, false],
+    [11, true, true],
+    [11, false, false],
+    [18, true, true],
+    [18, false, false],
+    [19, true, false],
+    [19, false, false],
+  ])('deriveProfileFlags(age=%i, optIn=%s).isTeen === %s', (age, optIn, expectedIsTeen) => {
+    expect(deriveProfileFlags(age, optIn).isTeen).toBe(expectedIsTeen);
   });
 });
 

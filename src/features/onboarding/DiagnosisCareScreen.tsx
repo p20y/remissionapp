@@ -1,12 +1,13 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { OnboardingStackParamList } from '../../app/types';
-import { Card, Chip, ChipRow, ScreenHeader, TextField } from '../../components';
+import { Chip, ChipRow, ScreenHeader, TextField } from '../../components';
+import { profileRepo } from '../../data/repos';
 import { useTheme } from '../../theme';
-import { type DiagnosisChoice, addFoodTrigger, useOnboarding } from './OnboardingContext';
+import { type DiagnosisChoice, addFoodTrigger, deriveProfileFlags, useOnboarding } from './OnboardingContext';
 
 type Props = NativeStackScreenProps<OnboardingStackParamList, 'DiagnosisCare'>;
 
@@ -42,10 +43,12 @@ function toTitleCase(value: string): string {
 /** Screen 02 / Step 2 of 2 — see design/mockups.html; preset trigger list and "Not sure yet" per BACKLOG.md ST-102. */
 export default function DiagnosisCareScreen({ navigation }: Props) {
   const theme = useTheme();
-  const { draft, setDiagnosisChoice, setTreatmentType, setFoodTriggers } = useOnboarding();
+  const { draft, diagnosis, cycleTrackingEnabled, setDiagnosisChoice, setTreatmentType, setFoodTriggers } =
+    useOnboarding();
   const [addingTrigger, setAddingTrigger] = useState(false);
   const [triggerInput, setTriggerInput] = useState('');
-  const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Preset chips plus any custom ones the user has already added, so a
   // custom entry behaves exactly like a preset once it exists (tap to
@@ -60,6 +63,34 @@ export default function DiagnosisCareScreen({ navigation }: Props) {
     setFoodTriggers(addFoodTrigger(draft.foodTriggers, triggerInput));
     setTriggerInput('');
     setAddingTrigger(false);
+  }
+
+  async function handleContinue() {
+    if (saving) return;
+    setSaveError(null);
+    setSaving(true);
+    try {
+      // Onboarding has no toggle to opt out of the teen step yet — showing
+      // the card on screen 01 at all *is* the opt-in (see OnboardingContext).
+      const { isTeen } = deriveProfileFlags(draft.age, true);
+      await profileRepo.create({
+        name: draft.name || undefined,
+        age: draft.age,
+        gender: draft.gender ?? undefined,
+        diagnosis,
+        treatmentType: draft.treatmentType ?? undefined,
+        isTeen,
+        cycleTrackingEnabled,
+        foodTriggers: draft.foodTriggers,
+        onboardingComplete: true,
+      });
+      // No navigation call here on purpose: RootNavigator is subscribed to
+      // this same profile doc (ST-103) and swaps Onboarding for Main as
+      // soon as the write lands — this screen just unmounts.
+    } catch {
+      setSaveError("Couldn't save your profile. Check your connection and try again.");
+      setSaving(false);
+    }
   }
 
   return (
@@ -150,22 +181,24 @@ export default function DiagnosisCareScreen({ navigation }: Props) {
 
         <View style={styles.grow} />
 
-        {submitted ? (
-          <Card tone="good">
-            <Text style={[theme.type.sub, { color: theme.colors.good }]}>
-              All set. Account setup (ST-103) will save this and bring you into the app.
-            </Text>
-          </Card>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Continue"
-            onPress={() => setSubmitted(true)}
-            style={[styles.button, { backgroundColor: theme.colors.primary }]}
+        {saveError ? (
+          <Text
+            accessibilityLiveRegion="polite"
+            style={[theme.type.sub, styles.error, { color: theme.colors.flare }]}
           >
-            <Text style={styles.buttonLabel}>Continue</Text>
-          </Pressable>
-        )}
+            {saveError}
+          </Text>
+        ) : null}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Continue"
+          accessibilityState={{ disabled: saving, busy: saving }}
+          disabled={saving}
+          onPress={handleContinue}
+          style={[styles.button, { backgroundColor: theme.colors.primary, opacity: saving ? 0.7 : 1 }]}
+        >
+          {saving ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonLabel}>Continue</Text>}
+        </Pressable>
       </ScrollView>
     </SafeAreaView>
   );
@@ -194,6 +227,10 @@ const styles = StyleSheet.create({
   },
   field: {
     gap: 6,
+  },
+  error: {
+    textAlign: 'center',
+    marginBottom: 4,
   },
   optionalNote: {
     textTransform: 'none',

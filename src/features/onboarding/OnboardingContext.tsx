@@ -35,6 +35,17 @@ export function isTeenAge(age: number): boolean {
   return age >= MIN_TEEN_AGE && age <= MAX_TEEN_AGE;
 }
 
+/**
+ * `optIn` exists separately from age so this stays correct once ST-504
+ * adds a Settings toggle to turn the teen check-in step off — see the
+ * `teenQuestionsEnabled` flag ARCHITECTURE §10/BACKLOG ST-231 already
+ * anticipate. Onboarding always passes `true` today, since there's no
+ * toggle to turn it off yet (showing the card at all *is* the opt-in).
+ */
+export function deriveProfileFlags(age: number, optIn: boolean): { isTeen: boolean } {
+  return { isTeen: isTeenAge(age) && optIn };
+}
+
 /** Lowercase + trim, matching the storage convention `matchTriggers` (ST-212) will later match meal text against. */
 export function normalizeTrigger(raw: string): string {
   return raw.trim().toLowerCase();

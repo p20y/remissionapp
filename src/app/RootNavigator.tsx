@@ -8,14 +8,10 @@ import CheckInModalScreen from './CheckInModalScreen';
 import MainTabs from './MainTabs';
 import OnboardingStack from './OnboardingStack';
 import { useAuth } from './providers/AuthProvider';
+import { useProfile } from './providers/ProfileProvider';
 import type { RootStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
-
-// TODO(ST-103): replace with a real check — e.g. a listener on the user's
-// profile doc (`profile.onboardingComplete === true`). Hardcoded false so
-// signed-in users without a profile still see onboarding until that wiring.
-const hasProfile = false;
 
 function buildNavigationTheme(scheme: 'light' | 'dark'): Theme {
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -47,13 +43,20 @@ function Splash() {
 export default function RootNavigator() {
   const theme = useTheme();
   const { user, initializing } = useAuth();
+  const { profile, loading: profileLoading } = useProfile();
   const navigationTheme = buildNavigationTheme(theme.scheme);
 
-  if (initializing) {
+  const signedIn = user !== null;
+
+  // Splash covers both "auth hasn't resolved yet" and, once signed in,
+  // "the profile subscription's first snapshot hasn't arrived yet" — the
+  // second case is what stops a relaunch from flashing Onboarding before
+  // settling on Main (AC #3).
+  if (initializing || (signedIn && profileLoading)) {
     return <Splash />;
   }
 
-  const signedIn = user !== null;
+  const hasProfile = profile !== null && profile.onboardingComplete === true;
   const navigatorKey = !signedIn ? 'auth' : hasProfile ? 'main' : 'onboarding';
 
   return (
