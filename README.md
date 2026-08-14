@@ -1,10 +1,12 @@
 # Remission
 
-A mobile app for tracking Inflammatory Bowel Disease (IBD) symptoms, meals, and medications, built with [Expo](https://expo.dev) (React Native + TypeScript).
+A mobile app for tracking Inflammatory Bowel Disease (IBD) symptoms, meals, and medications, built with [Expo](https://expo.dev) (React Native + TypeScript) and [Firebase](https://firebase.google.com).
+
+Design source of truth: [design/mockups.html](design/mockups.html) (adult) and [design/mockups-v2-teen.html](design/mockups-v2-teen.html) (ages 10–18). Implementation plan: [ARCHITECTURE.md](ARCHITECTURE.md) and [BACKLOG.md](BACKLOG.md).
 
 ## Status
 
-This is a basic starter scaffold: project structure, navigation, and a single placeholder screen. Core tracking features (symptom/flare log, meal log, medication log, history view) are not yet implemented.
+Foundation in progress (BACKLOG.md milestone M0): navigation shell, theming, and the Firebase client are wired up. Onboarding, the check-in flow, and every other feature are still placeholder screens — see BACKLOG.md for what's next and in what order.
 
 ## Getting started
 
@@ -22,26 +24,66 @@ This opens the Expo dev tools. From there you can:
 - Press `w` to open in a web browser
 - Scan the QR code with the [Expo Go](https://expo.dev/go) app on your phone
 
+## Local development (Firebase)
+
+The app talks to Firebase (Auth, Firestore, Storage, Cloud Functions) through the [Firebase JS SDK](https://firebase.google.com/docs/web/setup). In development it connects to the **Local Emulator Suite** automatically — no real Firebase project is required to run the app.
+
+1. Copy `.env.example` to `.env`. You can leave it blank for emulator-only work — `app.config.ts` falls back to Firebase's `demo-remission` project, which the emulators accept without any real credentials. Fill it in with a real project's web config only once you need to test against production.
+2. Start the emulators (Auth, Firestore, Functions, Storage) in one terminal:
+   ```bash
+   npm run emulators
+   ```
+   The Emulator UI is at http://localhost:4000.
+3. Start the app in another terminal:
+   ```bash
+   npm start
+   ```
+4. Verify the connection: the Metro/terminal logs should print `[firebase] dev mode — using local emulators at localhost` (or `10.0.2.2` on the Android emulator) on launch. Any auth/Firestore/Storage call made from the app will show up in the Emulator UI, not in a real Firebase project.
+
+Production builds (`__DEV__ === false`) connect to the real project configured via `.env` instead of the emulators.
+
+## Testing
+
+```bash
+npm test
+```
+
+Runs the Jest suite (`jest-expo` preset) — currently the theme token tests; more land alongside the features that introduce pure logic (`src/lib/`, `src/features/insights/`).
+
 ## Project structure
 
 ```
-App.tsx                    # App entry point, renders the root navigator
+App.tsx                    # Entry point: SafeAreaProvider + Firebase init + RootNavigator
+index.ts                   # registerRootComponent
+app.config.ts               # Dynamic Expo config — injects Firebase web config into `extra`
+firebase.json               # Local Emulator Suite ports
+.firebaserc                  # Default Firebase project alias (emulator-only "demo-remission")
 src/
-  navigation/
-    RootNavigator.tsx       # Stack navigator and route definitions
-  screens/
-    HomeScreen.tsx          # Placeholder home screen
+  app/                      # Navigation shell: RootNavigator, MainTabs, OnboardingStack,
+                            # route param types. Placeholder screens live here until
+                            # their real feature story lands.
+  theme/                    # Color/type/spacing tokens (light + dark) transcribed from
+                            # the mockups, and the useTheme() hook.
+  data/
+    firebase.ts             # Firebase app/auth/db/storage singletons + emulator wiring
+    models/                 # (ST-005) zod schemas + types per Firestore collection
+    repos/                  # (ST-005) the only files allowed to import firebase/firestore
+  features/                 # (as they land) one folder per feature area — onboarding,
+                            # checkin, home, medications, meals, calendar, insights, ...
+  lib/                      # (as they land) pure, unit-tested logic — streaks, day
+                            # status, trigger matching, notification scheduling, ...
+design/
+  mockups.html               # Adult mockups (17 screens) — the v1 baseline
+  mockups-v2-teen.html        # Teen-focused mockups (ages 10–18) — approved simplification
 ```
 
 ## Tech stack
 
-- [Expo](https://docs.expo.dev/) (managed workflow)
-- React Native + TypeScript
-- [React Navigation](https://reactnavigation.org/) (native stack)
+- [Expo](https://docs.expo.dev/) SDK 54 (managed workflow) + TypeScript
+- React Navigation 7 (bottom tabs + native stack)
+- [Firebase](https://firebase.google.com/docs/web/setup) (Auth, Firestore, Storage, Cloud Functions) via the JS SDK
+- [Jest](https://jestjs.io/) (`jest-expo` preset) for unit tests
 
 ## Next steps
 
-- Design the data model for symptom/flare, meal, and medication entries
-- Add local persistence (e.g. AsyncStorage or SQLite via `expo-sqlite`)
-- Build out logging screens and a history/trends view
-- Decide on cloud sync (optional) if data needs to be available across devices
+See BACKLOG.md — work is organized into milestones (M0 foundation → M1 core check-in loop → M2 medications/food → M3 insights/AI → M4 wellness content → M5 hardening), with hard dependencies and per-story acceptance criteria written for handoff to coding agents.
