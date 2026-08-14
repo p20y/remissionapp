@@ -1,22 +1,28 @@
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 /**
- * Top-level stack: either the onboarding flow or the main tabs are mounted
- * (see RootNavigator's `hasProfile` switch), plus the full-screen Check-in
- * modal, which sits as a sibling so it can be reached from any tab.
+ * Top-level stack: Auth (unsigned), Onboarding (signed-in, no profile yet),
+ * or Main tabs. The Check-in modal sits as a sibling of Main so it can be
+ * reached from any tab.
  */
 export type RootStackParamList = {
+  Auth: NavigatorScreenParams<AuthStackParamList>;
   Onboarding: NavigatorScreenParams<OnboardingStackParamList>;
   Main: NavigatorScreenParams<MainTabParamList>;
   CheckInModal: { isFlare?: boolean; initialStep?: number } | undefined;
 };
 
+export type AuthStackParamList = {
+  Welcome: undefined;
+  SignIn: undefined;
+};
+
 /**
- * ST-101/ST-102 will replace this single placeholder route with the real
+ * ST-101/ST-102 will replace this placeholder with the real
  * "About you" / "Diagnosis & care" screens.
  */
 export type OnboardingStackParamList = {
-  Welcome: undefined;
+  AboutYou: undefined;
 };
 
 export type MainTabParamList = {

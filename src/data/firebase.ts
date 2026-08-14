@@ -1,6 +1,7 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import { type FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
-import { type Auth, connectAuthEmulator, getAuth } from 'firebase/auth';
+import * as firebaseAuth from 'firebase/auth';
 import { type Firestore, connectFirestoreEmulator, getFirestore } from 'firebase/firestore';
 import { type FirebaseStorage, connectStorageEmulator, getStorage } from 'firebase/storage';
 import { Platform } from 'react-native';
@@ -28,11 +29,32 @@ if (!firebaseConfig) {
 // Firebase throws on.
 export const app: FirebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 
-// NOTE: this is intentionally plain `getAuth`. React Native persistence
-// (AsyncStorage-backed, so an anonymous session survives app restarts) is
-// wired up in ST-004 alongside the Welcome screen that actually needs it —
-// until then, auth state resets on every reload, which is expected here.
-export const auth: Auth = getAuth(app);
+/**
+ * `getReactNativePersistence` lives on the React Native Auth bundle. The
+ * default TypeScript types for `firebase/auth` are the web entry and omit it,
+ * so we read it off the runtime module rather than remapping Metro/tsconfig
+ * (which would break the web types or the RN bundle resolution).
+ */
+type AuthRnExports = typeof firebaseAuth & {
+  getReactNativePersistence: (storage: typeof AsyncStorage) => firebaseAuth.Persistence;
+};
+
+function createAuth(firebaseApp: FirebaseApp): firebaseAuth.Auth {
+  try {
+    const rnAuth = firebaseAuth as AuthRnExports;
+    if (typeof rnAuth.getReactNativePersistence !== 'function') {
+      return firebaseAuth.getAuth(firebaseApp);
+    }
+    return rnAuth.initializeAuth(firebaseApp, {
+      persistence: rnAuth.getReactNativePersistence(AsyncStorage),
+    });
+  } catch {
+    // Fast Refresh re-imports this module; Auth may already be initialized.
+    return firebaseAuth.getAuth(firebaseApp);
+  }
+}
+
+export const auth: firebaseAuth.Auth = createAuth(app);
 export const db: Firestore = getFirestore(app);
 export const storage: FirebaseStorage = getStorage(app);
 
@@ -47,7 +69,7 @@ function connectEmulators(): void {
   emulatorsConnected = true;
 
   try {
-    connectAuthEmulator(auth, `http://${EMULATOR_HOST}:9099`, { disableWarnings: true });
+    firebaseAuth.connectAuthEmulator(auth, `http://${EMULATOR_HOST}:9099`, { disableWarnings: true });
     connectFirestoreEmulator(db, EMULATOR_HOST, 8080);
     connectStorageEmulator(storage, EMULATOR_HOST, 9199);
   } catch (error) {

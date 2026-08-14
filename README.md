@@ -6,7 +6,7 @@ Design source of truth: [design/mockups.html](design/mockups.html) (adult) and [
 
 ## Status
 
-Foundation in progress (BACKLOG.md milestone M0): navigation shell, theming, and the Firebase client are wired up. Onboarding, the check-in flow, and every other feature are still placeholder screens — see BACKLOG.md for what's next and in what order.
+Foundation in progress (BACKLOG.md milestone M0): navigation shell, theming, Firebase client, and anonymous Welcome/auth are wired up. Onboarding, the check-in flow, and every other feature are still placeholder screens — see BACKLOG.md for what's next and in what order.
 
 ## Getting started
 
@@ -38,7 +38,7 @@ The app talks to Firebase (Auth, Firestore, Storage, Cloud Functions) through th
    ```bash
    npm start
    ```
-4. Verify the connection: the Metro/terminal logs should print `[firebase] dev mode — using local emulators at localhost` (or `10.0.2.2` on the Android emulator) on launch. Any auth/Firestore/Storage call made from the app will show up in the Emulator UI, not in a real Firebase project.
+4. Verify the connection: the Metro/terminal logs should print `[firebase] dev mode — using local emulators at localhost` (or `10.0.2.2` on the Android emulator) on launch. Tapping **Start now — no account needed** on Welcome should print `[auth] uid …` and land on the onboarding placeholder. Reloading the app should skip Welcome and keep the same uid (AsyncStorage persistence). Any auth/Firestore/Storage call made from the app will show up in the Emulator UI, not in a real Firebase project.
 
 Production builds (`__DEV__ === false`) connect to the real project configured via `.env` instead of the emulators.
 
@@ -48,27 +48,28 @@ Production builds (`__DEV__ === false`) connect to the real project configured v
 npm test
 ```
 
-Runs the Jest suite (`jest-expo` preset) — currently the theme token tests; more land alongside the features that introduce pure logic (`src/lib/`, `src/features/insights/`).
+Runs the Jest suite (`jest-expo` preset) — currently theme tokens and auth helpers; more land alongside the features that introduce pure logic (`src/lib/`, `src/features/insights/`).
 
 ## Project structure
 
 ```
-App.tsx                    # Entry point: SafeAreaProvider + Firebase init + RootNavigator
+App.tsx                    # Entry point: SafeAreaProvider + AuthProvider + RootNavigator
 index.ts                   # registerRootComponent
 app.config.ts               # Dynamic Expo config — injects Firebase web config into `extra`
 firebase.json               # Local Emulator Suite ports
 .firebaserc                  # Default Firebase project alias (emulator-only "demo-remission")
 src/
-  app/                      # Navigation shell: RootNavigator, MainTabs, OnboardingStack,
-                            # route param types. Placeholder screens live here until
-                            # their real feature story lands.
+  app/                      # Navigation shell: RootNavigator, AuthStack, MainTabs,
+                            # OnboardingStack, AuthProvider, route param types.
+                            # Placeholder screens live here until their real feature
+                            # story lands.
   theme/                    # Color/type/spacing tokens (light + dark) transcribed from
                             # the mockups, and the useTheme() hook.
   data/
     firebase.ts             # Firebase app/auth/db/storage singletons + emulator wiring
     models/                 # (ST-005) zod schemas + types per Firestore collection
     repos/                  # (ST-005) the only files allowed to import firebase/firestore
-  features/                 # (as they land) one folder per feature area — onboarding,
+  features/                 # one folder per feature area — auth (ST-004), then onboarding,
                             # checkin, home, medications, meals, calendar, insights, ...
   lib/                      # (as they land) pure, unit-tested logic — streaks, day
                             # status, trigger matching, notification scheduling, ...

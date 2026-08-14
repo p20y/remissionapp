@@ -5,24 +5,23 @@ import type { OnboardingStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<OnboardingStackParamList>();
 
-function WelcomeScreen() {
+function AboutYouScreen() {
   return (
     <PlaceholderScreen
-      title="Welcome"
-      subtitle="The real welcome/sign-in screens (ST-004) and onboarding steps (ST-101, ST-102) land here."
+      title="About you"
+      subtitle="Onboarding steps land in ST-101 and ST-102."
     />
   );
 }
 
 /**
- * Single-screen stub. ST-101/ST-102 will expand this into the real
- * "About you" -> "Diagnosis & care" flow and replace OnboardingStackParamList
- * accordingly.
+ * Signed-in users without a finished profile land here. Welcome/sign-in
+ * live on AuthStack (ST-004); this stack is the about-you / diagnosis flow.
  */
 export default function OnboardingStack() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
-      <Stack.Screen name="Welcome" component={WelcomeScreen} />
+      <Stack.Screen name="AboutYou" component={AboutYouScreen} />
     </Stack.Navigator>
   );
 }
