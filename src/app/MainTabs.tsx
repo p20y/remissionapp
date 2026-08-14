@@ -3,6 +3,7 @@ import { View } from 'react-native';
 
 import { useTheme } from '../theme';
 import HomeTabScreen from './HomeTabScreen';
+import MoreStack from './MoreStack';
 import PlaceholderScreen from './PlaceholderScreen';
 import type { MainTabParamList } from './types';
 
@@ -14,10 +15,6 @@ function TrackScreen() {
 
 function CalendarScreen() {
   return <PlaceholderScreen title="Calendar" subtitle="Month view (ST-131) + Insights (ST-302) land here." />;
-}
-
-function MoreScreen() {
-  return <PlaceholderScreen title="More" subtitle="Medications, breathing, recipes, and settings land here." />;
 }
 
 /**
@@ -81,7 +78,7 @@ export default function MainTabs() {
       />
       <Tab.Screen
         name="More"
-        component={MoreScreen}
+        component={MoreStack}
         options={{ tabBarIcon: ({ focused }) => <TabIcon focused={focused} /> }}
       />
     </Tab.Navigator>

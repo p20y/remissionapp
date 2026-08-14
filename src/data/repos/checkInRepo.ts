@@ -1,0 +1,69 @@
+import {
+  addDoc,
+  doc,
+  getDoc,
+  getDocs,
+  orderBy,
+  query,
+  serverTimestamp,
+  updateDoc,
+  where,
+} from 'firebase/firestore';
+
+import {
+  checkInSchema,
+  checkInWriteSchema,
+  dateStringSchema,
+  type CheckIn,
+  type CheckInWrite,
+  type DateString,
+} from '../models';
+import { omitUndefined } from './omitUndefined';
+import { parseDocument } from './parseDocument';
+import { userCollection } from './paths';
+
+export type CheckInRecord = CheckIn & { id: string };
+
+function col() {
+  return userCollection('checkIns');
+}
+
+export const checkInRepo = {
+  async get(id: string): Promise<CheckInRecord | null> {
+    const ref = doc(col(), id);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return null;
+    return { id: snap.id, ...parseDocument(checkInSchema, ref.path, snap.data()) };
+  },
+
+  async create(input: CheckInWrite): Promise<string> {
+    const parsed = checkInWriteSchema.parse(input);
+    const ref = await addDoc(col(), {
+      ...omitUndefined(parsed),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    return ref.id;
+  },
+
+  async update(id: string, patch: Partial<CheckInWrite>): Promise<void> {
+    const parsed = checkInWriteSchema.partial().parse(patch);
+    const ref = doc(col(), id);
+    await updateDoc(ref, {
+      ...omitUndefined(parsed),
+      updatedAt: serverTimestamp(),
+    });
+  },
+
+  async listByDateRange(startDate: DateString, endDate: DateString): Promise<CheckInRecord[]> {
+    const start = dateStringSchema.parse(startDate);
+    const end = dateStringSchema.parse(endDate);
+    const snap = await getDocs(
+      query(col(), where('date', '>=', start), where('date', '<=', end), orderBy('date', 'asc'))
+    );
+    return snap.docs.map((item) => ({
+      id: item.id,
+      ...parseDocument(checkInSchema, item.ref.path, item.data()),
+    }));
+  },
+};

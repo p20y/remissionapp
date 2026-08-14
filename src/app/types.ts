@@ -29,5 +29,15 @@ export type MainTabParamList = {
   Home: undefined;
   Track: undefined;
   Calendar: undefined;
-  More: undefined;
+  More: NavigatorScreenParams<MoreStackParamList>;
+};
+
+/**
+ * ST-201 will add Medications / PostDoseLog here per ARCHITECTURE §10's nav
+ * map. ComponentGallery is dev-only (see MoreStack.tsx) but still needs a
+ * real route so `navigation.navigate('ComponentGallery')` type-checks.
+ */
+export type MoreStackParamList = {
+  MoreHome: undefined;
+  ComponentGallery: undefined;
 };

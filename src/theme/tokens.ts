@@ -88,7 +88,7 @@ export const spacing = {
 } as const;
 
 export const radii = {
-  card: 20,
+  card: 16, // matches `.card{border-radius:16px}` in design/mockups.html
   control: 12,
   pill: 999,
 } as const;

@@ -6,7 +6,7 @@ Design source of truth: [design/mockups.html](design/mockups.html) (adult) and [
 
 ## Status
 
-Foundation in progress (BACKLOG.md milestone M0): navigation shell, theming, Firebase client, and anonymous Welcome/auth are wired up. Onboarding, the check-in flow, and every other feature are still placeholder screens — see BACKLOG.md for what's next and in what order.
+Foundation in progress (BACKLOG.md milestone M0): navigation shell, theming, Firebase client, anonymous Welcome/auth, and the Firestore data layer (models, repos, security rules) are wired up. Onboarding, the check-in flow, and every other feature are still placeholder screens — see BACKLOG.md for what's next and in what order.
 
 ## Getting started
 
@@ -29,7 +29,10 @@ This opens the Expo dev tools. From there you can:
 The app talks to Firebase (Auth, Firestore, Storage, Cloud Functions) through the [Firebase JS SDK](https://firebase.google.com/docs/web/setup). In development it connects to the **Local Emulator Suite** automatically — no real Firebase project is required to run the app.
 
 1. Copy `.env.example` to `.env`. You can leave it blank for emulator-only work — `app.config.ts` falls back to Firebase's `demo-remission` project, which the emulators accept without any real credentials. Fill it in with a real project's web config only once you need to test against production.
-2. Start the emulators (Auth, Firestore, Functions, Storage) in one terminal:
+2. Start the emulators (Auth, Firestore, Functions, Storage) in one terminal. The Firebase CLI needs **JDK 21+** (`java -version`).
+   ```bash
+   npm run emulators
+   ```
    ```bash
    npm run emulators
    ```
@@ -48,7 +51,13 @@ Production builds (`__DEV__ === false`) connect to the real project configured v
 npm test
 ```
 
-Runs the Jest suite (`jest-expo` preset) — currently theme tokens and auth helpers; more land alongside the features that introduce pure logic (`src/lib/`, `src/features/insights/`).
+Runs the Jest suite (`jest-expo` preset) — theme tokens, auth helpers, and zod schema/parse tests. Firestore security-rules tests need the emulator (and Java):
+
+```bash
+npm run test:rules
+```
+
+Deploy rules/indexes to a real Firebase project with `npm run rules:deploy`. Local emulators load `firestore.rules` automatically from `firebase.json`.
 
 ## Project structure
 
@@ -56,8 +65,10 @@ Runs the Jest suite (`jest-expo` preset) — currently theme tokens and auth hel
 App.tsx                    # Entry point: SafeAreaProvider + AuthProvider + RootNavigator
 index.ts                   # registerRootComponent
 app.config.ts               # Dynamic Expo config — injects Firebase web config into `extra`
-firebase.json               # Local Emulator Suite ports
+firebase.json               # Local Emulator Suite ports + Firestore rules/indexes paths
 .firebaserc                  # Default Firebase project alias (emulator-only "demo-remission")
+firestore.rules              # Owner-only access to users/{uid}/**
+firestore.indexes.json       # Composite indexes (mealLogs date+time)
 src/
   app/                      # Navigation shell: RootNavigator, AuthStack, MainTabs,
                             # OnboardingStack, AuthProvider, route param types.
@@ -67,8 +78,8 @@ src/
                             # the mockups, and the useTheme() hook.
   data/
     firebase.ts             # Firebase app/auth/db/storage singletons + emulator wiring
-    models/                 # (ST-005) zod schemas + types per Firestore collection
-    repos/                  # (ST-005) the only files allowed to import firebase/firestore
+    models/                 # zod schemas + types per Firestore collection
+    repos/                  # the only files allowed to import firebase/firestore
   features/                 # one folder per feature area — auth (ST-004), then onboarding,
                             # checkin, home, medications, meals, calendar, insights, ...
   lib/                      # (as they land) pure, unit-tested logic — streaks, day
@@ -83,6 +94,7 @@ design/
 - [Expo](https://docs.expo.dev/) SDK 54 (managed workflow) + TypeScript
 - React Navigation 7 (bottom tabs + native stack)
 - [Firebase](https://firebase.google.com/docs/web/setup) (Auth, Firestore, Storage, Cloud Functions) via the JS SDK
+- [Zod](https://zod.dev/) for Firestore document validation
 - [Jest](https://jestjs.io/) (`jest-expo` preset) for unit tests
 
 ## Next steps
