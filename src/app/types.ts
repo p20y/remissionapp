@@ -18,11 +18,13 @@ export type AuthStackParamList = {
 };
 
 /**
- * ST-101/ST-102 will replace this placeholder with the real
- * "About you" / "Diagnosis & care" screens.
+ * ST-102 will replace DiagnosisCare's stub content with the real
+ * diagnosis/treatment/food-trigger screen; the route itself is wired now
+ * so ST-101's Continue button has somewhere real to navigate to.
  */
 export type OnboardingStackParamList = {
   AboutYou: undefined;
+  DiagnosisCare: undefined;
 };
 
 export type MainTabParamList = {
