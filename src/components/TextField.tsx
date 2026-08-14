@@ -16,6 +16,8 @@ export interface TextFieldProps
     | 'secureTextEntry'
     | 'onBlur'
     | 'onFocus'
+    | 'onSubmitEditing'
+    | 'returnKeyType'
   > {
   multiline?: boolean;
   accessibilityLabel?: string;
