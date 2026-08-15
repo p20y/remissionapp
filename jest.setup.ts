@@ -6,5 +6,6 @@ jest.mock('./src/data/repos/checkInRepo', () => ({
     update: jest.fn(async () => undefined),
     get: jest.fn(async () => null),
     listByDateRange: jest.fn(async () => []),
+    subscribeByDateRange: jest.fn(() => jest.fn()),
   },
 }));

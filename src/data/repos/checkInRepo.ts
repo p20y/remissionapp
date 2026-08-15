@@ -3,6 +3,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  onSnapshot,
   orderBy,
   query,
   serverTimestamp,
@@ -83,5 +84,37 @@ export const checkInRepo = {
       id: item.id,
       ...parseDocument(checkInSchema, item.ref.path, item.data()),
     }));
+  },
+
+  /**
+   * Live version of `listByDateRange` — Home (ST-121 AC #7) uses this so it
+   * reflects a check-in the moment it's created/edited (e.g. via
+   * `upsertByDate`), without any manual refetch. Returns the unsubscribe fn.
+   */
+  subscribeByDateRange(
+    startDate: DateString,
+    endDate: DateString,
+    onNext: (records: CheckInRecord[]) => void,
+    onError?: (error: unknown) => void
+  ): () => void {
+    const start = dateStringSchema.parse(startDate);
+    const end = dateStringSchema.parse(endDate);
+    const q = query(col(), where('date', '>=', start), where('date', '<=', end), orderBy('date', 'asc'));
+    return onSnapshot(
+      q,
+      (snap) => {
+        try {
+          onNext(
+            snap.docs.map((item) => ({
+              id: item.id,
+              ...parseDocument(checkInSchema, item.ref.path, item.data()),
+            }))
+          );
+        } catch (error) {
+          onError?.(error);
+        }
+      },
+      (error) => onError?.(error)
+    );
   },
 };

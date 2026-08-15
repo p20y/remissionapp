@@ -6,6 +6,7 @@ import FlareInterstitialScreen from '../features/checkin/FlareInterstitialScreen
 import { dark, light, useTheme } from '../theme';
 import AuthStack from './AuthStack';
 import CheckInModalScreen from './CheckInModalScreen';
+import ComingSoonScreen from './ComingSoonScreen';
 import MainTabs from './MainTabs';
 import OnboardingStack from './OnboardingStack';
 import { useAuth } from './providers/AuthProvider';
@@ -83,6 +84,11 @@ export default function RootNavigator() {
               // default, so it closes the modal back to Main rather than exiting
               // the app. The wizard intercepts back to offer save-for-later.
               options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+            />
+            <Stack.Screen
+              name="ComingSoon"
+              component={ComingSoonScreen}
+              options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
             />
           </>
         )}

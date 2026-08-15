@@ -9,3 +9,10 @@ export function toDateString(date: Date): string {
 export function todayDateString(): string {
   return toDateString(new Date());
 }
+
+/** New Date offset by `delta` calendar days (negative goes backward). Does not mutate `date`. */
+export function addDays(date: Date, delta: number): Date {
+  const next = new Date(date);
+  next.setDate(next.getDate() + delta);
+  return next;
+}

@@ -11,6 +11,8 @@ export type RootStackParamList = {
   Main: NavigatorScreenParams<MainTabParamList>;
   FlareInterstitial: undefined;
   CheckInModal: { isFlare?: boolean; initialStep?: number } | undefined;
+  /** Themed stub for a quick-link whose real destination (ST-401/402/313, ...) hasn't merged yet. */
+  ComingSoon: { title: string; subtitle: string };
 };
 
 export type AuthStackParamList = {

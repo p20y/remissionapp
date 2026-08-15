@@ -1,16 +1,13 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import type { Mood } from '../../../data/models/checkIn';
+import { MOOD_LABELS } from '../../../lib/moodLabels';
 import { useTheme } from '../../../theme';
 import { MoodFaceIcon } from './MoodFaceIcon';
 
-const MOODS: Array<{ value: Mood; label: string }> = [
-  { value: 'great', label: 'Great' },
-  { value: 'okay', label: 'Okay' },
-  { value: 'meh', label: 'Meh' },
-  { value: 'low', label: 'Low' },
-  { value: 'rough', label: 'Rough' },
-];
+const MOODS: Array<{ value: Mood; label: string }> = (
+  ['great', 'okay', 'meh', 'low', 'rough'] as const
+).map((value) => ({ value, label: MOOD_LABELS[value] }));
 
 export interface MoodRowProps {
   value: Mood | undefined;
