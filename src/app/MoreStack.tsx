@@ -5,6 +5,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import ComponentGalleryScreen from '../components/ComponentGalleryScreen';
 import { useTheme } from '../theme';
+import MedicationFormScreen from './MedicationFormScreen';
+import MedicationsScreen from './MedicationsScreen';
 import type { MoreStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<MoreStackParamList>();
@@ -19,8 +21,16 @@ function MoreHomeScreen({ navigation }: MoreHomeProps) {
       <View style={styles.content}>
         <Text style={[styles.title, { color: theme.colors.ink }]}>More</Text>
         <Text style={[styles.subtitle, { color: theme.colors.sub }]}>
-          Medications, breathing, recipes, and settings land here.
+          Breathing, recipes, and settings land here.
         </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Medications"
+          onPress={() => navigation.navigate('Medications')}
+          style={[styles.devButton, { borderColor: theme.colors.primary }]}
+        >
+          <Text style={[styles.devButtonLabel, { color: theme.colors.primary }]}>💊 Medications</Text>
+        </Pressable>
         {__DEV__ ? (
           <Pressable
             accessibilityRole="button"
@@ -49,6 +59,8 @@ export default function MoreStack() {
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       <Stack.Screen name="MoreHome" component={MoreHomeScreen} />
       <Stack.Screen name="ComponentGallery" component={ComponentGalleryScreen} />
+      <Stack.Screen name="Medications" component={MedicationsScreen} />
+      <Stack.Screen name="MedicationForm" component={MedicationFormScreen} />
     </Stack.Navigator>
   );
 }

@@ -45,4 +45,6 @@ export type MainTabParamList = {
 export type MoreStackParamList = {
   MoreHome: undefined;
   ComponentGallery: undefined;
+  Medications: undefined;
+  MedicationForm: { medicationId?: string } | undefined;
 };

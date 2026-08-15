@@ -37,6 +37,7 @@
     "web": "expo start --web",
     "test": "jest",
     "test:rules": "firebase emulators:exec --only firestore --project demo-remission \"npx jest --runInBand src/data/repos/__tests__/rules.test.ts\"",
+    "test:medications": "firebase emulators:exec --only firestore --project demo-remission \"npx jest --runInBand src/data/repos/__tests__/medicationRepo.test.ts\"",
     "emulators": "firebase emulators:start",
     "rules:deploy": "firebase deploy --only firestore:rules,firestore:indexes"
   },

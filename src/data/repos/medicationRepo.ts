@@ -2,6 +2,7 @@ import {
   Timestamp,
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -85,6 +86,21 @@ export const medicationRepo = {
       id: item.id,
       ...parseDocument(medicationSchema, item.ref.path, item.data()),
     }));
+  },
+
+  /**
+   * Deletes the medication doc and every doc in its `doses`/`postDoseLogs`
+   * subcollections first — Firestore never cascade-deletes subcollections
+   * on its own, so skipping this would leave them orphaned under a
+   * medication id nothing references anymore (BACKLOG ST-201 AC #5/#7).
+   */
+  async delete(id: string): Promise<void> {
+    const [dosesSnap, postDoseSnap] = await Promise.all([getDocs(dosesCol(id)), getDocs(postDoseCol(id))]);
+    await Promise.all([
+      ...dosesSnap.docs.map((item) => deleteDoc(item.ref)),
+      ...postDoseSnap.docs.map((item) => deleteDoc(item.ref)),
+    ]);
+    await deleteDoc(doc(col(), id));
   },
 
   async getDose(medId: string, doseId: string): Promise<DoseRecord | null> {
