@@ -2,13 +2,14 @@ import type { NavigatorScreenParams } from '@react-navigation/native';
 
 /**
  * Top-level stack: Auth (unsigned), Onboarding (signed-in, no profile yet),
- * or Main tabs. The Check-in modal sits as a sibling of Main so it can be
- * reached from any tab.
+ * or Main tabs. Flare interstitial and Check-in sit as siblings of Main so
+ * they can be reached from any tab.
  */
 export type RootStackParamList = {
   Auth: NavigatorScreenParams<AuthStackParamList>;
   Onboarding: NavigatorScreenParams<OnboardingStackParamList>;
   Main: NavigatorScreenParams<MainTabParamList>;
+  FlareInterstitial: undefined;
   CheckInModal: { isFlare?: boolean; initialStep?: number } | undefined;
 };
 

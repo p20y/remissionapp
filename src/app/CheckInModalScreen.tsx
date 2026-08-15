@@ -9,10 +9,9 @@ import type { RootStackParamList } from './types';
 type CheckInModalScreenProps = NativeStackScreenProps<RootStackParamList, 'CheckInModal'>;
 
 /**
- * Hosts the 5-step check-in wizard (ST-111 scaffold; ST-112 onward fill in
- * each step's real content). Reachable from Home's flare button
- * (`isFlare: true`) or Track's "Daily check-in" (`isFlare: false`) — see
- * ARCHITECTURE §10.
+ * Hosts the check-in wizard. Reachable from the flare interstitial's
+ * "Log my flare" (`isFlare: true`, via replace so close returns to Main)
+ * or Track's "Daily check-in" (`isFlare: false`) — see ARCHITECTURE §10.
  */
 export default function CheckInModalScreen({ navigation, route }: CheckInModalScreenProps) {
   const { profile } = useProfile();

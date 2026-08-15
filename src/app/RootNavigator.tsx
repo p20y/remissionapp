@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, NavigationContainer, type Theme } from '@react
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { View } from 'react-native';
 
+import FlareInterstitialScreen from '../features/checkin/FlareInterstitialScreen';
 import { dark, light, useTheme } from '../theme';
 import AuthStack from './AuthStack';
 import CheckInModalScreen from './CheckInModalScreen';
@@ -70,12 +71,17 @@ export default function RootNavigator() {
           <>
             <Stack.Screen name="Main" component={MainTabs} />
             <Stack.Screen
+              name="FlareInterstitial"
+              component={FlareInterstitialScreen}
+              options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
+            />
+            <Stack.Screen
               name="CheckInModal"
               component={CheckInModalScreen}
               // Presented as a full-screen modal per ARCHITECTURE §10. Android's
               // hardware back button pops the topmost screen in this stack by
               // default, so it closes the modal back to Main rather than exiting
-              // the app — no custom BackHandler needed.
+              // the app. The wizard intercepts back to offer save-for-later.
               options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }}
             />
           </>

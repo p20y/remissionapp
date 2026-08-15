@@ -5,13 +5,10 @@ import { useTheme } from '../theme';
 import HomeTabScreen from './HomeTabScreen';
 import MoreStack from './MoreStack';
 import PlaceholderScreen from './PlaceholderScreen';
+import TrackTabScreen from './TrackTabScreen';
 import type { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-
-function TrackScreen() {
-  return <PlaceholderScreen title="Track" subtitle="Meal log (ST-211) and bathroom trends (ST-221) land here." />;
-}
 
 function CalendarScreen() {
   return <PlaceholderScreen title="Calendar" subtitle="Month view (ST-131) + Insights (ST-302) land here." />;
@@ -68,7 +65,7 @@ export default function MainTabs() {
       />
       <Tab.Screen
         name="Track"
-        component={TrackScreen}
+        component={TrackTabScreen}
         options={{ tabBarIcon: ({ focused }) => <TabIcon focused={focused} /> }}
       />
       <Tab.Screen

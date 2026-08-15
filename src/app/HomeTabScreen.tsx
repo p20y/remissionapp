@@ -13,26 +13,23 @@ type HomeTabScreenProps = CompositeScreenProps<
 >;
 
 /**
- * Stands in for the real Home dashboard (ST-121). Its one job for ST-003 is
- * proving the Check-in modal is reachable from a tab screen — the button
- * below is scaffold-only and will be replaced by the real "I'm having a
- * flare" / "Do today's check-in" entry points.
+ * Stands in for the real Home dashboard (ST-121). ST-117 wires the brick-red
+ * flare entry; the dashboard itself lands later.
  */
 export default function HomeTabScreen({ navigation }: HomeTabScreenProps) {
   const theme = useTheme();
+  const onFilled = theme.scheme === 'light' ? theme.colors.bg : theme.colors.ink;
 
   return (
     <PlaceholderScreen title="Home" subtitle="Dashboard lands in ST-121.">
-      {__DEV__ ? (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Open check-in (dev only)"
-          onPress={() => navigation.navigate('CheckInModal', { isFlare: false })}
-          style={[styles.button, { backgroundColor: theme.colors.primary }]}
-        >
-          <Text style={[theme.type.body, styles.buttonLabel]}>Open check-in (dev)</Text>
-        </Pressable>
-      ) : null}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="I'm having a flare"
+        onPress={() => navigation.navigate('FlareInterstitial')}
+        style={[styles.button, { backgroundColor: theme.colors.flare }]}
+      >
+        <Text style={[styles.buttonLabel, { color: onFilled }]}>I'm having a flare</Text>
+      </Pressable>
     </PlaceholderScreen>
   );
 }
@@ -40,12 +37,15 @@ export default function HomeTabScreen({ navigation }: HomeTabScreenProps) {
 const styles = StyleSheet.create({
   button: {
     marginTop: 12,
-    paddingVertical: 12,
+    minHeight: 44,
+    paddingVertical: 16,
     paddingHorizontal: 20,
-    borderRadius: 12,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   buttonLabel: {
-    color: '#fff',
     fontWeight: '700',
+    fontSize: 16.5,
   },
 });
