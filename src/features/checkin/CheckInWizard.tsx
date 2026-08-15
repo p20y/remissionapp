@@ -8,6 +8,7 @@ import PainStepScreen from './bodymap/PainStepScreen';
 import { useCheckIn } from './CheckInContext';
 import { STEP_PLACEHOLDER_COPY, STEP_TITLES } from './steps';
 import StoolStepScreen from './stool/StoolStepScreen';
+import SymptomsStepScreen from './symptoms/SymptomsStepScreen';
 
 export interface CheckInWizardProps {
   onClose: () => void;
@@ -16,9 +17,10 @@ export interface CheckInWizardProps {
 /**
  * The wizard chrome: header (back / "N of total" / close), one scrollable
  * step at a time, Next/Save, and a bottom ScrollHint when a step's content
- * overflows the viewport. `pain` (ST-112) and `bathroom` (ST-114) are real;
- * `symptoms` (ST-115), `teen` (ST-231), and `wrapup` (ST-116, which also
- * owns the real Save) are still placeholders until their story lands.
+ * overflows the viewport. `pain` (ST-112), `bathroom` (ST-114), and
+ * `symptoms` (ST-115) are real; `teen` (ST-231) and `wrapup` (ST-116,
+ * which also owns the real Save) are still placeholders until their
+ * story lands.
  */
 export default function CheckInWizard({ onClose }: CheckInWizardProps) {
   const theme = useTheme();
@@ -97,6 +99,8 @@ export default function CheckInWizard({ onClose }: CheckInWizardProps) {
             <PainStepScreen />
           ) : currentStep === 'bathroom' ? (
             <StoolStepScreen />
+          ) : currentStep === 'symptoms' ? (
+            <SymptomsStepScreen />
           ) : (
             <Text style={[theme.type.sub, { color: theme.colors.sub }]}>{STEP_PLACEHOLDER_COPY[currentStep]}</Text>
           )}

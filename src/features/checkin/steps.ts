@@ -27,7 +27,7 @@ export const STEP_TITLES: Record<CheckInStepId, string> = {
 export const STEP_PLACEHOLDER_COPY: Record<CheckInStepId, string> = {
   pain: 'Pain, fatigue, and the tap-to-select body map land in ST-112 (plus ST-113 for draw mode).',
   bathroom: 'Visit count and the Bristol stool chart land in ST-114.', // unused once wired, kept for the Record's exhaustiveness
-  symptoms: 'Fever, nausea, appetite, and the symptom chip list land in ST-115.',
+  symptoms: 'Fever, nausea, appetite, and the symptom chip list land in ST-115.', // unused once wired, kept for the Record's exhaustiveness
   teen: 'School, family, friends, and sleep questions land in ST-231.',
   wrapup: 'Water, weight, notes, Save, and dayStatus land in ST-116.',
 };
