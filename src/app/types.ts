@@ -47,4 +47,6 @@ export type MoreStackParamList = {
   ComponentGallery: undefined;
   Medications: undefined;
   MedicationForm: { medicationId?: string } | undefined;
+  /** Dev-only (ST-202 AC #3) — lists currently-scheduled local notifications. */
+  NotificationsDebug: undefined;
 };

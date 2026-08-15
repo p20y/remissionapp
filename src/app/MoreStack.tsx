@@ -7,6 +7,7 @@ import ComponentGalleryScreen from '../components/ComponentGalleryScreen';
 import { useTheme } from '../theme';
 import MedicationFormScreen from './MedicationFormScreen';
 import MedicationsScreen from './MedicationsScreen';
+import NotificationsDebugScreen from './NotificationsDebugScreen';
 import type { MoreStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<MoreStackParamList>();
@@ -32,16 +33,28 @@ function MoreHomeScreen({ navigation }: MoreHomeProps) {
           <Text style={[styles.devButtonLabel, { color: theme.colors.primary }]}>💊 Medications</Text>
         </Pressable>
         {__DEV__ ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Open component gallery"
-            onPress={() => navigation.navigate('ComponentGallery')}
-            style={[styles.devButton, { borderColor: theme.colors.primary }]}
-          >
-            <Text style={[styles.devButtonLabel, { color: theme.colors.primary }]}>
-              🧪 Component gallery (dev only)
-            </Text>
-          </Pressable>
+          <>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open component gallery"
+              onPress={() => navigation.navigate('ComponentGallery')}
+              style={[styles.devButton, { borderColor: theme.colors.primary }]}
+            >
+              <Text style={[styles.devButtonLabel, { color: theme.colors.primary }]}>
+                🧪 Component gallery (dev only)
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Scheduled notifications"
+              onPress={() => navigation.navigate('NotificationsDebug')}
+              style={[styles.devButton, { borderColor: theme.colors.primary }]}
+            >
+              <Text style={[styles.devButtonLabel, { color: theme.colors.primary }]}>
+                🔔 Scheduled notifications (dev only)
+              </Text>
+            </Pressable>
+          </>
         ) : null}
       </View>
     </SafeAreaView>
@@ -61,6 +74,7 @@ export default function MoreStack() {
       <Stack.Screen name="ComponentGallery" component={ComponentGalleryScreen} />
       <Stack.Screen name="Medications" component={MedicationsScreen} />
       <Stack.Screen name="MedicationForm" component={MedicationFormScreen} />
+      <Stack.Screen name="NotificationsDebug" component={NotificationsDebugScreen} />
     </Stack.Navigator>
   );
 }

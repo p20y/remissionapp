@@ -5,6 +5,13 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { type SegOption, Card, ScreenHeader, Seg, SwitchRow, TextField } from '../../components';
 import { medicationRepo } from '../../data/repos/medicationRepo';
 import type { MedicationType } from '../../data/models/medication';
+import {
+  type NotificationPermissionStatus,
+  cancelMedicationReminders,
+  getNotificationPermissionStatus,
+  requestNotificationPermission,
+  syncMedicationReminders,
+} from '../../lib/notifications';
 import { useTheme } from '../../theme';
 import { injectionSiteLabel, nextInjectionSite } from './injectionSites';
 import {
@@ -41,6 +48,8 @@ export default function MedicationForm({ medicationId, onDone, onCancel }: Medic
   const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<{ name?: string; times?: string }>({});
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [permission, setPermission] = useState<NotificationPermissionStatus | null>(null);
+  const [showPermissionExplainer, setShowPermissionExplainer] = useState(false);
 
   useEffect(() => {
     if (!medicationId) return;
@@ -58,6 +67,18 @@ export default function MedicationForm({ medicationId, onDone, onCancel }: Medic
       cancelled = true;
     };
   }, [medicationId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    getNotificationPermissionStatus()
+      .then((status) => {
+        if (!cancelled) setPermission(status);
+      })
+      .catch((error) => console.warn('[medications] failed to read notification permission:', error));
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   function handleTypeChange(type: MedicationType) {
     setDraft((prev) => ({
@@ -77,7 +98,17 @@ export default function MedicationForm({ medicationId, onDone, onCancel }: Medic
     const write = draftToMedicationWrite(draft);
     const promise = isEdit ? medicationRepo.update(medicationId, write) : medicationRepo.create(write);
     promise
-      .then(() => onDone())
+      .then(async (result) => {
+        const id = isEdit ? medicationId! : (result as string);
+        // A reminder-sync hiccup shouldn't block "your medication was
+        // saved" — it's logged, not surfaced as a save failure.
+        try {
+          await syncMedicationReminders({ id, ...write });
+        } catch (error) {
+          console.warn('[medications] failed to sync reminders:', error);
+        }
+        onDone();
+      })
       .catch(() => setSaveError('Could not save. Try again.'))
       .finally(() => setSaving(false));
   }
@@ -93,12 +124,47 @@ export default function MedicationForm({ medicationId, onDone, onCancel }: Medic
           setSaving(true);
           medicationRepo
             .delete(medicationId)
-            .then(() => onDone())
+            .then(async () => {
+              try {
+                await cancelMedicationReminders(medicationId);
+              } catch (error) {
+                console.warn('[medications] failed to cancel reminders:', error);
+              }
+              onDone();
+            })
             .catch(() => setSaveError('Could not delete. Try again.'))
             .finally(() => setSaving(false));
         },
       },
     ]);
+  }
+
+  function handleReminderToggle(next: boolean) {
+    if (!next) {
+      setDraft((prev) => ({ ...prev, reminderEnabled: false }));
+      return;
+    }
+    if (permission?.granted) {
+      setDraft((prev) => ({ ...prev, reminderEnabled: true }));
+      return;
+    }
+    if (permission && !permission.canAskAgain) {
+      // Already denied at the OS level — no in-app prompt will help; the hint below covers this.
+      return;
+    }
+    setShowPermissionExplainer(true);
+  }
+
+  function handleAllowNotifications() {
+    requestNotificationPermission()
+      .then(async (granted) => {
+        setPermission(await getNotificationPermissionStatus());
+        setShowPermissionExplainer(false);
+        if (granted) {
+          setDraft((prev) => ({ ...prev, reminderEnabled: true }));
+        }
+      })
+      .catch((error) => console.warn('[medications] failed to request notification permission:', error));
   }
 
   if (loading) {
@@ -150,12 +216,33 @@ export default function MedicationForm({ medicationId, onDone, onCancel }: Medic
           timesError={errors.times}
         />
 
-        <SwitchRow
-          label="Reminders"
-          value={draft.reminderEnabled}
-          onChange={(reminderEnabled) => setDraft((prev) => ({ ...prev, reminderEnabled }))}
-          showDivider={false}
-        />
+        <View style={styles.field}>
+          <SwitchRow label="Reminders" value={draft.reminderEnabled} onChange={handleReminderToggle} showDivider={false} />
+
+          {showPermissionExplainer ? (
+            <Card tone="primary" style={styles.explainerCard}>
+              <Text style={[theme.type.sub, { color: theme.colors.primary }]}>
+                Turn on notifications so Remission can remind you when a dose is due.
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Allow notifications"
+                onPress={handleAllowNotifications}
+                hitSlop={4}
+              >
+                <Text style={[theme.type.sub, { color: theme.colors.primary, fontWeight: '700' }]}>
+                  Allow notifications
+                </Text>
+              </Pressable>
+            </Card>
+          ) : null}
+
+          {permission && !permission.granted && !permission.canAskAgain ? (
+            <Text style={[theme.type.sub, { color: theme.colors.sub }]}>
+              Notifications are off in system settings.
+            </Text>
+          ) : null}
+        </View>
 
         {draft.type === 'injectable' ? (
           <View style={styles.field}>
@@ -221,6 +308,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  explainerCard: {
+    gap: 8,
   },
   saveButton: {
     minHeight: 44,

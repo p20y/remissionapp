@@ -2,6 +2,7 @@ import { Alert } from 'react-native';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 
 import { medicationRepo } from '../../../data/repos/medicationRepo';
+import * as notifications from '../../../lib/notifications';
 import MedicationForm from '../MedicationForm';
 
 jest.mock('../../../data/repos/medicationRepo', () => ({
@@ -13,16 +14,31 @@ jest.mock('../../../data/repos/medicationRepo', () => ({
   },
 }));
 
+jest.mock('../../../lib/notifications', () => ({
+  syncMedicationReminders: jest.fn().mockResolvedValue(undefined),
+  cancelMedicationReminders: jest.fn().mockResolvedValue(undefined),
+  requestNotificationPermission: jest.fn(),
+  getNotificationPermissionStatus: jest.fn(),
+}));
+
 const mockGet = medicationRepo.get as jest.Mock;
 const mockCreate = medicationRepo.create as jest.Mock;
 const mockUpdate = medicationRepo.update as jest.Mock;
 const mockDelete = medicationRepo.delete as jest.Mock;
+const mockSyncReminders = notifications.syncMedicationReminders as jest.Mock;
+const mockCancelReminders = notifications.cancelMedicationReminders as jest.Mock;
+const mockRequestPermission = notifications.requestNotificationPermission as jest.Mock;
+const mockGetPermissionStatus = notifications.getNotificationPermissionStatus as jest.Mock;
 
 beforeEach(() => {
   mockGet.mockReset();
   mockCreate.mockReset().mockResolvedValue('new-id');
   mockUpdate.mockReset().mockResolvedValue(undefined);
   mockDelete.mockReset().mockResolvedValue(undefined);
+  mockSyncReminders.mockReset().mockResolvedValue(undefined);
+  mockCancelReminders.mockReset().mockResolvedValue(undefined);
+  mockRequestPermission.mockReset().mockResolvedValue(true);
+  mockGetPermissionStatus.mockReset().mockResolvedValue({ granted: true, canAskAgain: true });
 });
 
 function renderForm(medicationId?: string) {
@@ -78,6 +94,21 @@ describe('MedicationForm — add mode', () => {
         schedule: expect.objectContaining({ frequency: 'daily', times: ['08:00'] }),
       })
     );
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
+    expect(mockSyncReminders).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'new-id', name: 'Mesalamine', dose: '1.2 g' })
+    );
+  });
+
+  it('still calls onDone when the reminder sync itself fails (a sync hiccup is not a save failure)', async () => {
+    mockSyncReminders.mockRejectedValueOnce(new Error('permission check failed'));
+    const { getByLabelText, onDone } = renderForm();
+    fireEvent.changeText(getByLabelText('Name'), 'Mesalamine');
+    fireEvent.press(getByLabelText('Add time'));
+    fireEvent.press(getByLabelText('Confirm time'));
+
+    fireEvent.press(getByLabelText('Save medication'));
+
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
   });
 
@@ -165,6 +196,7 @@ describe('MedicationForm — edit mode', () => {
 
     expect(alertSpy).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(mockDelete).toHaveBeenCalledWith('med-1'));
+    await waitFor(() => expect(mockCancelReminders).toHaveBeenCalledWith('med-1'));
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
     alertSpy.mockRestore();
   });
@@ -179,5 +211,58 @@ describe('MedicationForm — edit mode', () => {
 
     expect(mockDelete).not.toHaveBeenCalled();
     alertSpy.mockRestore();
+  });
+});
+
+describe('MedicationForm — reminder permission flow', () => {
+  it('turns Reminders on immediately when permission is already granted', async () => {
+    mockGetPermissionStatus.mockResolvedValue({ granted: true, canAskAgain: true });
+    const { getByLabelText, queryByLabelText } = renderForm();
+
+    await waitFor(() => expect(mockGetPermissionStatus).toHaveBeenCalledTimes(1));
+    fireEvent.press(getByLabelText('Reminders'));
+
+    expect(getByLabelText('Reminders').props.accessibilityState.checked).toBe(true);
+    expect(queryByLabelText('Allow notifications')).toBeNull();
+  });
+
+  it('shows the pre-permission explainer instead of enabling immediately when permission is undetermined', async () => {
+    mockGetPermissionStatus.mockResolvedValue({ granted: false, canAskAgain: true });
+    const { getByLabelText, getByText } = renderForm();
+
+    await waitFor(() => expect(mockGetPermissionStatus).toHaveBeenCalledTimes(1));
+    fireEvent.press(getByLabelText('Reminders'));
+
+    expect(getByText('Turn on notifications so Remission can remind you when a dose is due.')).toBeTruthy();
+    expect(getByLabelText('Allow notifications')).toBeTruthy();
+  });
+
+  it('tapping "Allow notifications" requests permission and enables reminders on success', async () => {
+    mockGetPermissionStatus
+      .mockResolvedValueOnce({ granted: false, canAskAgain: true }) // initial mount check
+      .mockResolvedValueOnce({ granted: true, canAskAgain: true }); // re-checked after requesting
+    mockRequestPermission.mockResolvedValue(true);
+    const { getByLabelText, queryByLabelText, queryByText } = renderForm();
+
+    await waitFor(() => expect(mockGetPermissionStatus).toHaveBeenCalledTimes(1));
+    fireEvent.press(getByLabelText('Reminders'));
+    fireEvent.press(getByLabelText('Allow notifications'));
+
+    await waitFor(() => expect(mockRequestPermission).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(queryByLabelText('Allow notifications')).toBeNull());
+    expect(getByLabelText('Reminders').props.accessibilityState.checked).toBe(true);
+    expect(
+      queryByText('Turn on notifications so Remission can remind you when a dose is due.')
+    ).toBeNull();
+  });
+
+  it('shows the system-settings hint and blocks the toggle once permission is permanently denied', async () => {
+    mockGetPermissionStatus.mockResolvedValue({ granted: false, canAskAgain: false });
+    const { getByLabelText, getByText, queryByLabelText } = renderForm();
+
+    await waitFor(() => expect(getByText('Notifications are off in system settings.')).toBeTruthy());
+    fireEvent.press(getByLabelText('Reminders'));
+
+    expect(queryByLabelText('Allow notifications')).toBeNull();
   });
 });

@@ -8,6 +8,7 @@ import AuthStack from './AuthStack';
 import CheckInModalScreen from './CheckInModalScreen';
 import ComingSoonScreen from './ComingSoonScreen';
 import MainTabs from './MainTabs';
+import { navigationRef } from './navigationRef';
 import OnboardingStack from './OnboardingStack';
 import { useAuth } from './providers/AuthProvider';
 import { useProfile } from './providers/ProfileProvider';
@@ -62,7 +63,7 @@ export default function RootNavigator() {
   const navigatorKey = !signedIn ? 'auth' : hasProfile ? 'main' : 'onboarding';
 
   return (
-    <NavigationContainer theme={navigationTheme}>
+    <NavigationContainer ref={navigationRef} theme={navigationTheme}>
       <Stack.Navigator key={navigatorKey} screenOptions={{ headerShown: false }}>
         {!signedIn ? (
           <Stack.Screen name="Auth" component={AuthStack} />
