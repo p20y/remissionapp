@@ -4,6 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Card } from '../../components';
 import { useTheme } from '../../theme';
+import PainStepScreen from './bodymap/PainStepScreen';
 import { useCheckIn } from './CheckInContext';
 import { STEP_PLACEHOLDER_COPY, STEP_TITLES } from './steps';
 
@@ -13,10 +14,9 @@ export interface CheckInWizardProps {
 
 /**
  * The wizard chrome: header (back / "N of total" / close), one scrollable
- * step at a time, Next/Save. Each step's *content* is still a placeholder
- * here — ST-112 (pain), ST-114 (bathroom), ST-115 (symptoms), ST-231
- * (teen), and ST-116 (wrapup, which also owns the real Save) each replace
- * their case in `renderStepBody` below with their real screen.
+ * step at a time, Next/Save. `pain` is real (ST-112); `bathroom` (ST-114),
+ * `symptoms` (ST-115), `teen` (ST-231), and `wrapup` (ST-116, which also
+ * owns the real Save) are still placeholders until their story lands.
  */
 export default function CheckInWizard({ onClose }: CheckInWizardProps) {
   const theme = useTheme();
@@ -78,7 +78,11 @@ export default function CheckInWizard({ onClose }: CheckInWizardProps) {
           </Card>
         ) : null}
 
-        <Text style={[theme.type.sub, { color: theme.colors.sub }]}>{STEP_PLACEHOLDER_COPY[currentStep]}</Text>
+        {currentStep === 'pain' ? (
+          <PainStepScreen />
+        ) : (
+          <Text style={[theme.type.sub, { color: theme.colors.sub }]}>{STEP_PLACEHOLDER_COPY[currentStep]}</Text>
+        )}
 
         {isLastStep && stubSaved ? (
           <Card tone="good">

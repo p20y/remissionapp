@@ -20,6 +20,8 @@ export const ratingSchema = z.enum(['poor', 'fair', 'good', 'great']);
 
 export const bodyMapSchema = z.object({
   zones: z.array(z.string()),
+  /** Free text from the "Somewhere else" chip (ST-112) — pain outside the five tap zones. */
+  otherText: z.string().optional(),
   drawnRegion: z.string().optional(),
 });
 
