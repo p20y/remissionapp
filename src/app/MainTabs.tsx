@@ -1,18 +1,14 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { View } from 'react-native';
 
+import CalendarScreen from '../features/calendar/CalendarScreen';
 import { useTheme } from '../theme';
 import HomeTabScreen from './HomeTabScreen';
 import MoreStack from './MoreStack';
-import PlaceholderScreen from './PlaceholderScreen';
 import TrackTabScreen from './TrackTabScreen';
 import type { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
-
-function CalendarScreen() {
-  return <PlaceholderScreen title="Calendar" subtitle="Month view (ST-131) + Insights (ST-302) land here." />;
-}
 
 /**
  * Simple colored-square tab icon, matching the mockups' `.tab i` treatment

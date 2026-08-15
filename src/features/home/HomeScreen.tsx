@@ -5,6 +5,7 @@ import { useProfile } from '../../app/providers/ProfileProvider';
 import { Card } from '../../components';
 import type { DayStatus } from '../../data/models/checkIn';
 import { todayDateString } from '../../lib/dates';
+import { DAY_STATUS_TONE } from '../../lib/dayStatusTone';
 import { MOOD_LABELS } from '../../lib/moodLabels';
 import { countLoggedDays } from '../../lib/streak';
 import { useTheme } from '../../theme';
@@ -12,12 +13,6 @@ import { buildGreeting, formatHomeDate } from './greeting';
 import { useRecentCheckIns } from './useRecentCheckIns';
 
 const STREAK_WINDOW_DAYS = 14;
-
-const STATUS_TONE: Record<DayStatus, 'good' | 'maybe' | 'flare'> = {
-  good: 'good',
-  maybeFlare: 'maybe',
-  flare: 'flare',
-};
 
 const STATUS_COPY: Record<DayStatus, string> = {
   good: 'Today looks steady. Nice.',
@@ -82,8 +77,8 @@ export default function HomeScreen({ onOpenFlare, onOpenCheckIn, onOpenComingSoo
         </View>
 
         {todayRecord ? (
-          <Card tone={STATUS_TONE[todayRecord.dayStatus]}>
-            <Text style={[theme.type.sub, { color: theme.colors[STATUS_TONE[todayRecord.dayStatus]], fontWeight: '600' }]}>
+          <Card tone={DAY_STATUS_TONE[todayRecord.dayStatus]}>
+            <Text style={[theme.type.sub, { color: theme.colors[DAY_STATUS_TONE[todayRecord.dayStatus]], fontWeight: '600' }]}>
               {STATUS_COPY[todayRecord.dayStatus]}
             </Text>
           </Card>
