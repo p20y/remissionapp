@@ -2,11 +2,12 @@ import { useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Card } from '../../components';
+import { Card, ScrollHint } from '../../components';
 import { useTheme } from '../../theme';
 import PainStepScreen from './bodymap/PainStepScreen';
 import { useCheckIn } from './CheckInContext';
 import { STEP_PLACEHOLDER_COPY, STEP_TITLES } from './steps';
+import StoolStepScreen from './stool/StoolStepScreen';
 
 export interface CheckInWizardProps {
   onClose: () => void;
@@ -14,7 +15,8 @@ export interface CheckInWizardProps {
 
 /**
  * The wizard chrome: header (back / "N of total" / close), one scrollable
- * step at a time, Next/Save. `pain` is real (ST-112); `bathroom` (ST-114),
+ * step at a time, Next/Save, and a bottom ScrollHint when a step's content
+ * overflows the viewport. `pain` (ST-112) and `bathroom` (ST-114) are real;
  * `symptoms` (ST-115), `teen` (ST-231), and `wrapup` (ST-116, which also
  * owns the real Save) are still placeholders until their story lands.
  */
@@ -23,6 +25,9 @@ export default function CheckInWizard({ onClose }: CheckInWizardProps) {
   const { draft, steps, stepIndex, currentStep, goNext, goBack, restoredFromDraft, discardDraft } =
     useCheckIn();
   const [stubSaved, setStubSaved] = useState(false);
+  const [scrollAreaHeight, setScrollAreaHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const overflowing = contentHeight > scrollAreaHeight;
 
   const isFirstStep = stepIndex === 0;
   const isLastStep = stepIndex === steps.length - 1;
@@ -61,48 +66,62 @@ export default function CheckInWizard({ onClose }: CheckInWizardProps) {
         </Pressable>
       </View>
 
-      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        {draft.isFlare ? (
-          <View style={[styles.flareBadge, { backgroundColor: theme.colors.flareSoft }]}>
-            <Text style={[theme.type.label, { color: theme.colors.flare }]}>Flare</Text>
-          </View>
-        ) : null}
-
-        <Text style={[theme.type.h1, { color: theme.colors.ink }]}>{STEP_TITLES[currentStep]}</Text>
-
-        {restoredFromDraft ? (
-          <Card tone="primary">
-            <Text style={[theme.type.sub, { color: theme.colors.primary }]}>
-              Picked up where you left off.
-            </Text>
-          </Card>
-        ) : null}
-
-        {currentStep === 'pain' ? (
-          <PainStepScreen />
-        ) : (
-          <Text style={[theme.type.sub, { color: theme.colors.sub }]}>{STEP_PLACEHOLDER_COPY[currentStep]}</Text>
-        )}
-
-        {isLastStep && stubSaved ? (
-          <Card tone="good">
-            <Text style={[theme.type.sub, { color: theme.colors.good }]}>
-              This will save to your calendar and Home once ST-116 is built.
-            </Text>
-          </Card>
-        ) : null}
-
-        <View style={styles.grow} />
-
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={isLastStep ? 'Save' : 'Next'}
-          onPress={isLastStep ? () => setStubSaved(true) : goNext}
-          style={[styles.button, { backgroundColor: theme.colors.good }]}
+      <View
+        testID="checkin-scroll-area"
+        style={styles.scrollArea}
+        onLayout={(e) => setScrollAreaHeight(e.nativeEvent.layout.height)}
+      >
+        <ScrollView
+          testID="checkin-scroll-view"
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          onContentSizeChange={(_width, height) => setContentHeight(height)}
         >
-          <Text style={styles.buttonLabel}>{isLastStep ? 'Save' : 'Next ›'}</Text>
-        </Pressable>
-      </ScrollView>
+          {draft.isFlare ? (
+            <View style={[styles.flareBadge, { backgroundColor: theme.colors.flareSoft }]}>
+              <Text style={[theme.type.label, { color: theme.colors.flare }]}>Flare</Text>
+            </View>
+          ) : null}
+
+          <Text style={[theme.type.h1, { color: theme.colors.ink }]}>{STEP_TITLES[currentStep]}</Text>
+
+          {restoredFromDraft ? (
+            <Card tone="primary">
+              <Text style={[theme.type.sub, { color: theme.colors.primary }]}>
+                Picked up where you left off.
+              </Text>
+            </Card>
+          ) : null}
+
+          {currentStep === 'pain' ? (
+            <PainStepScreen />
+          ) : currentStep === 'bathroom' ? (
+            <StoolStepScreen />
+          ) : (
+            <Text style={[theme.type.sub, { color: theme.colors.sub }]}>{STEP_PLACEHOLDER_COPY[currentStep]}</Text>
+          )}
+
+          {isLastStep && stubSaved ? (
+            <Card tone="good">
+              <Text style={[theme.type.sub, { color: theme.colors.good }]}>
+                This will save to your calendar and Home once ST-116 is built.
+              </Text>
+            </Card>
+          ) : null}
+
+          <View style={styles.grow} />
+
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={isLastStep ? 'Save' : 'Next'}
+            onPress={isLastStep ? () => setStubSaved(true) : goNext}
+            style={[styles.button, { backgroundColor: theme.colors.good }]}
+          >
+            <Text style={styles.buttonLabel}>{isLastStep ? 'Save' : 'Next ›'}</Text>
+          </Pressable>
+        </ScrollView>
+        {overflowing ? <ScrollHint /> : null}
+      </View>
     </SafeAreaView>
   );
 }
@@ -118,6 +137,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 4,
     minHeight: 32,
+  },
+  scrollArea: {
+    flex: 1,
   },
   content: {
     flexGrow: 1,

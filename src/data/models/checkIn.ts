@@ -26,8 +26,15 @@ export const bodyMapSchema = z.object({
 });
 
 export const stoolSchema = z.object({
-  bristolType: bristolTypeSchema,
+  /** False once "Didn't go" is picked (ST-114) — disables the rest of the step. */
+  wentToday: z.boolean(),
+  frequencyCount: z.int().min(0).max(20),
+  /** Derived from `frequencyCount` via src/lib/stoolFrequency.ts. */
   frequency: stoolFrequencySchema,
+  /** Null when "Didn't look" or "Didn't go" is picked. */
+  bristolType: bristolTypeSchema.nullable(),
+  /** True once the user has picked one of the 7 numbered Bristol types. */
+  observed: z.boolean(),
   bloodOrMucus: z.boolean(),
   urgency: urgencySchema,
   happening: z.array(z.string()),

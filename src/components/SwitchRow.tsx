@@ -14,10 +14,18 @@ export interface SwitchRowProps {
   variant?: SwitchRowVariant;
   /** Set false on the last row in a group — matches `.swrow:last-child{border-bottom:none}`. */
   showDivider?: boolean;
+  disabled?: boolean;
 }
 
 /** Matches `.switch{width:33px;height:20px}` + `.swrow{padding:7px 1px; border-bottom:1px solid var(--a-line)}`. */
-export function SwitchRow({ label, value, onChange, variant = 'good', showDivider = true }: SwitchRowProps) {
+export function SwitchRow({
+  label,
+  value,
+  onChange,
+  variant = 'good',
+  showDivider = true,
+  disabled = false,
+}: SwitchRowProps) {
   const theme = useTheme();
 
   const onColor = { good: theme.colors.good, warn: theme.colors.maybe, danger: theme.colors.flare }[variant];
@@ -26,9 +34,14 @@ export function SwitchRow({ label, value, onChange, variant = 'good', showDivide
     <Pressable
       accessibilityRole="switch"
       accessibilityLabel={label}
-      accessibilityState={{ checked: value }}
+      accessibilityState={{ checked: value, disabled }}
+      disabled={disabled}
       onPress={() => onChange(!value)}
-      style={[styles.row, showDivider && { borderBottomWidth: 1, borderBottomColor: theme.colors.line }]}
+      style={[
+        styles.row,
+        showDivider && { borderBottomWidth: 1, borderBottomColor: theme.colors.line },
+        disabled && styles.disabled,
+      ]}
     >
       <Text style={[styles.label, { color: theme.colors.ink }]}>{label}</Text>
       <View style={[styles.track, { backgroundColor: value ? onColor : theme.colors.line }]}>
@@ -46,6 +59,9 @@ const styles = StyleSheet.create({
     paddingVertical: 9, // visual 7px + a little extra for a friendlier tap height
     paddingHorizontal: 1,
     minHeight: 44,
+  },
+  disabled: {
+    opacity: 0.5,
   },
   label: {
     fontSize: 13,

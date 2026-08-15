@@ -38,8 +38,11 @@ export function createDefaultDraft(date: string, isFlare: boolean): CheckInDraft
     bodyMap: { zones: [] },
     descriptors: [],
     stool: {
-      bristolType: 4, // "Smooth" — the typical/neutral type, not a guess at the user's actual day
+      wentToday: true,
+      frequencyCount: 0,
       frequency: 'normal',
+      bristolType: 4, // "Smooth" — the typical/neutral type, not a guess at the user's actual day
+      observed: true,
       bloodOrMucus: false,
       urgency: 'none',
       happening: [],

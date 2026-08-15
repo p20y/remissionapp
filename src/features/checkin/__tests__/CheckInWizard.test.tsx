@@ -106,4 +106,16 @@ describe('CheckInWizard', () => {
     expect(await AsyncStorage.getItem('checkin-draft-2026-08-17')).toBeNull();
     alertSpy.mockRestore();
   });
+
+  it('shows ScrollHint once measured content height exceeds the scroll area, not before', async () => {
+    const { getByTestId, getByText, queryByText } = renderWizard();
+    await waitFor(() => expect(getByText('1 of 4')).toBeTruthy());
+
+    fireEvent(getByTestId('checkin-scroll-area'), 'layout', { nativeEvent: { layout: { height: 500 } } });
+    fireEvent(getByTestId('checkin-scroll-view'), 'contentSizeChange', 320, 400);
+    expect(queryByText('SCROLLS ↓')).toBeNull();
+
+    fireEvent(getByTestId('checkin-scroll-view'), 'contentSizeChange', 320, 900);
+    expect(getByText('SCROLLS ↓')).toBeTruthy();
+  });
 });

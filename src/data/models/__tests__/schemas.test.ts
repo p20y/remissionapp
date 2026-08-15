@@ -15,7 +15,10 @@ export const validCheckInWrite: CheckInWrite = {
   bodyMap: { zones: ['lowerBelly'] },
   descriptors: ['cramping'],
   stool: {
+    wentToday: true,
+    frequencyCount: 1,
     bristolType: 4,
+    observed: true,
     frequency: 'normal',
     bloodOrMucus: false,
     urgency: 'none',

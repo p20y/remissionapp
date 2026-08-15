@@ -10,17 +10,18 @@ export interface StepperProps {
   min?: number;
   max?: number;
   step?: number;
+  disabled?: boolean;
 }
 
 /** Matches `.stepper{gap:12px} .stepper button{width:26px; height:26px; border-radius:50%} .stepper b{font-size:18px}`. */
-export function Stepper({ label, value, onChange, min = 0, max = 99, step = 1 }: StepperProps) {
+export function Stepper({ label, value, onChange, min = 0, max = 99, step = 1, disabled = false }: StepperProps) {
   const theme = useTheme();
 
-  const canDecrement = value - step >= min;
-  const canIncrement = value + step <= max;
+  const canDecrement = !disabled && value - step >= min;
+  const canIncrement = !disabled && value + step <= max;
 
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, disabled && styles.disabled]}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={label ? `Decrease ${label}` : 'Decrease'}
@@ -65,6 +66,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
+  },
+  disabled: {
+    opacity: 0.5,
   },
   button: {
     width: 26,
