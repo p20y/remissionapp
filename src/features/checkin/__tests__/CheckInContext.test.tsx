@@ -1,7 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
+import { checkInRepo } from '../../../data/repos/checkInRepo';
 import { CheckInProvider, draftStorageKey, useCheckIn } from '../CheckInContext';
+import { createDefaultDraft } from '../CheckInDraft';
+import { draftToCheckInWrite } from '../draftToCheckIn';
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -20,6 +23,7 @@ function wrapper(props: { date?: string; isFlare?: boolean; isTeen?: boolean; in
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  jest.mocked(checkInRepo.getByDate).mockReset().mockResolvedValue(null);
   jest.useFakeTimers({ advanceTimers: true });
 });
 
@@ -118,5 +122,41 @@ describe('CheckInContext', () => {
 
     expect(moved).toBe(false);
     expect(result.current.stepIndex).toBe(0);
+  });
+
+  it('prefills from today\'s existing check-in when there is no AsyncStorage draft', async () => {
+    const date = '2026-08-20';
+    const existing = {
+      id: 'existing-id',
+      ...draftToCheckInWrite({ ...createDefaultDraft(date, false), pain: 5, mood: 'okay' }),
+      createdAt: { seconds: 1, nanoseconds: 0 },
+      updatedAt: { seconds: 1, nanoseconds: 0 },
+    };
+    jest.mocked(checkInRepo.getByDate).mockResolvedValue(existing);
+
+    const { result } = renderHook(() => useCheckIn(), { wrapper: wrapper({ date, isFlare: false }) });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.restoredFromDraft).toBe(false);
+    expect(result.current.draft.pain).toBe(5);
+    expect(result.current.draft.mood).toBe('okay');
+    expect(result.current.draft.isFlare).toBe(false);
+  });
+
+  it('sets isFlare on an existing same-day check-in when reopened from the flare path', async () => {
+    const date = '2026-08-21';
+    const existing = {
+      id: 'existing-id',
+      ...draftToCheckInWrite({ ...createDefaultDraft(date, false), pain: 3 }),
+      createdAt: { seconds: 1, nanoseconds: 0 },
+      updatedAt: { seconds: 1, nanoseconds: 0 },
+    };
+    jest.mocked(checkInRepo.getByDate).mockResolvedValue(existing);
+
+    const { result } = renderHook(() => useCheckIn(), { wrapper: wrapper({ date, isFlare: true }) });
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    expect(result.current.draft.isFlare).toBe(true);
+    expect(result.current.draft.pain).toBe(3);
   });
 });

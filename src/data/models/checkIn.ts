@@ -16,6 +16,8 @@ export const stoolFrequencySchema = z.enum(['normal', 'increased', 'frequent', '
 export const urgencySchema = z.enum(['none', 'mild', 'moderate', 'severe']);
 export const appetiteSchema = z.enum(['low', 'ok', 'good']);
 export const dayStatusSchema = z.enum(['good', 'maybeFlare', 'flare']);
+export const moodSchema = z.enum(['great', 'okay', 'meh', 'low', 'rough']);
+export const weightUnitSchema = z.enum(['lbs', 'kg']);
 export const ratingSchema = z.enum(['poor', 'fair', 'good', 'great']);
 
 export const bodyMapSchema = z.object({
@@ -70,10 +72,13 @@ export const checkInWriteSchema = z.object({
   stool: stoolSchema,
   symptoms: symptomsSchema,
   teen: teenSchema.optional(),
-  waterGlasses: z.int().min(0),
+  waterGlasses: z.int().min(0).max(15),
   weight: z.number().optional(),
+  /** Display unit the user last used; `weight` itself is always stored as pounds. */
+  weightUnit: weightUnitSchema.optional(),
   foodNote: z.string().optional(),
   notes: z.string().optional(),
+  mood: moodSchema.optional(),
   dayStatus: dayStatusSchema,
 });
 
@@ -84,6 +89,8 @@ export type StoolFrequency = z.infer<typeof stoolFrequencySchema>;
 export type Urgency = z.infer<typeof urgencySchema>;
 export type Appetite = z.infer<typeof appetiteSchema>;
 export type DayStatus = z.infer<typeof dayStatusSchema>;
+export type Mood = z.infer<typeof moodSchema>;
+export type WeightUnit = z.infer<typeof weightUnitSchema>;
 export type BodyMap = z.infer<typeof bodyMapSchema>;
 export type Stool = z.infer<typeof stoolSchema>;
 export type Symptoms = z.infer<typeof symptomsSchema>;

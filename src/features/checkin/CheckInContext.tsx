@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { type ReactNode, createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { type CheckInDraft, createDefaultDraft } from './CheckInDraft';
+import { checkInToDraft } from './draftToCheckIn';
+import { fetchExistingCheckIn } from './existingCheckIn';
 import { type CheckInStepId, computeSteps } from './steps';
 
 const SAVE_DEBOUNCE_MS = 500;
@@ -39,6 +41,8 @@ export interface CheckInContextValue {
   /** True if this session picked up an existing draft rather than starting fresh — drives the "Picked up where you left off" banner. */
   restoredFromDraft: boolean;
   discardDraft: () => Promise<void>;
+  /** Drops the AsyncStorage draft without resetting in-memory state — used after a successful save. */
+  clearPersistedDraft: () => Promise<void>;
 }
 
 const CheckInContext = createContext<CheckInContextValue | undefined>(undefined);
@@ -69,19 +73,26 @@ export function CheckInProvider({ date, isFlare, isTeen, initialStep, children }
     let cancelled = false;
 
     AsyncStorage.getItem(storageKey)
-      .then((raw) => {
-        if (cancelled || !raw) return;
-        const parsed: unknown = JSON.parse(raw);
-        if (!isPersistedCheckIn(parsed)) return;
+      .then(async (raw) => {
+        if (cancelled) return;
+        if (raw) {
+          const parsed: unknown = JSON.parse(raw);
+          if (!isPersistedCheckIn(parsed)) return;
 
-        setDraft(
-          // A flare-mode open should never silently downgrade an
-          // already-flagged flare, but it *can* upgrade a draft that was
-          // started as a plain check-in earlier the same day.
-          isFlare && !parsed.draft.isFlare ? { ...parsed.draft, isFlare: true } : parsed.draft
-        );
-        setStepIndex(Math.min(Math.max(parsed.stepIndex, 0), steps.length - 1));
-        setRestoredFromDraft(true);
+          setDraft(
+            // A flare-mode open should never silently downgrade an
+            // already-flagged flare, but it *can* upgrade a draft that was
+            // started as a plain check-in earlier the same day.
+            isFlare && !parsed.draft.isFlare ? { ...parsed.draft, isFlare: true } : parsed.draft
+          );
+          setStepIndex(Math.min(Math.max(parsed.stepIndex, 0), steps.length - 1));
+          setRestoredFromDraft(true);
+          return;
+        }
+
+        const existing = await fetchExistingCheckIn(date);
+        if (cancelled || !existing) return;
+        setDraft(checkInToDraft(existing, isFlare));
       })
       .catch((error) => {
         console.warn('[checkin] failed to load saved draft:', error);
@@ -143,6 +154,10 @@ export function CheckInProvider({ date, isFlare, isTeen, initialStep, children }
         setDraft(createDefaultDraft(date, isFlare));
         setStepIndex(0);
         setRestoredFromDraft(false);
+      },
+      clearPersistedDraft: async () => {
+        if (saveTimeout.current) clearTimeout(saveTimeout.current);
+        await AsyncStorage.removeItem(storageKey);
       },
     }),
     [draft, steps, stepIndex, loading, restoredFromDraft, storageKey, date, isFlare]

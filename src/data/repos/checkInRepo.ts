@@ -55,6 +55,24 @@ export const checkInRepo = {
     });
   },
 
+  async getByDate(date: DateString): Promise<CheckInRecord | null> {
+    const parsed = dateStringSchema.parse(date);
+    const snap = await getDocs(query(col(), where('date', '==', parsed)));
+    const first = snap.docs[0];
+    if (!first) return null;
+    return { id: first.id, ...parseDocument(checkInSchema, first.ref.path, first.data()) };
+  },
+
+  /** One check-in per calendar day: update the existing doc when present. */
+  async upsertByDate(input: CheckInWrite): Promise<string> {
+    const existing = await checkInRepo.getByDate(input.date);
+    if (existing) {
+      await checkInRepo.update(existing.id, input);
+      return existing.id;
+    }
+    return checkInRepo.create(input);
+  },
+
   async listByDateRange(startDate: DateString, endDate: DateString): Promise<CheckInRecord[]> {
     const start = dateStringSchema.parse(startDate);
     const end = dateStringSchema.parse(endDate);

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 
+import { checkInRepo } from '../../../data/repos/checkInRepo';
 import { CheckInProvider } from '../CheckInContext';
 import CheckInWizard from '../CheckInWizard';
 
@@ -22,6 +23,8 @@ function renderWizard(props: { isFlare?: boolean; isTeen?: boolean; date?: strin
 
 beforeEach(async () => {
   await AsyncStorage.clear();
+  jest.mocked(checkInRepo.upsertByDate).mockReset().mockResolvedValue('checkin-id');
+  jest.mocked(checkInRepo.getByDate).mockReset().mockResolvedValue(null);
 });
 
 describe('CheckInWizard', () => {
@@ -53,7 +56,7 @@ describe('CheckInWizard', () => {
     fireEvent.press(getByLabelText('Next')); // 4 of 4 (wrapup, last)
 
     expect(getByText('4 of 4')).toBeTruthy();
-    expect(getByLabelText('Save')).toBeTruthy();
+    expect(getByLabelText('Save Check-in')).toBeTruthy();
     expect(queryByLabelText('Next')).toBeNull();
   });
 
@@ -117,5 +120,56 @@ describe('CheckInWizard', () => {
 
     fireEvent(getByTestId('checkin-scroll-view'), 'contentSizeChange', 320, 900);
     expect(getByText('SCROLLS ↓')).toBeTruthy();
+  });
+
+  it('Save Check-in writes via upsertByDate, shows a toast, and closes', async () => {
+    const { getByLabelText, getByText, onClose } = renderWizard({ date: '2026-08-18' });
+    await waitFor(() => expect(getByText('1 of 4')).toBeTruthy());
+    fireEvent.press(getByLabelText('Next'));
+    fireEvent.press(getByLabelText('Next'));
+    fireEvent.press(getByLabelText('Next'));
+
+    fireEvent.press(getByLabelText('Save Check-in'));
+
+    await waitFor(() => expect(checkInRepo.upsertByDate).toHaveBeenCalledTimes(1));
+    const payload = jest.mocked(checkInRepo.upsertByDate).mock.calls[0][0];
+    expect(payload.date).toBe('2026-08-18');
+    expect(payload.dayStatus).toBe('good');
+    expect(getByText('Logged. Nice work.')).toBeTruthy();
+    expect(
+      getByText("This log is for your personal tracking. Share it with your healthcare team — it's not medical advice.")
+    ).toBeTruthy();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1), { timeout: 2000 });
+    expect(await AsyncStorage.getItem('checkin-draft-2026-08-18')).toBeNull();
+  });
+
+  it('a failed save keeps the wizard open with Retry', async () => {
+    jest.mocked(checkInRepo.upsertByDate).mockRejectedValueOnce(new Error('offline'));
+    const { getByLabelText, getByText, onClose } = renderWizard({ date: '2026-08-19' });
+    await waitFor(() => expect(getByText('1 of 4')).toBeTruthy());
+    fireEvent.press(getByLabelText('Next'));
+    fireEvent.press(getByLabelText('Next'));
+    fireEvent.press(getByLabelText('Next'));
+
+    fireEvent.press(getByLabelText('Save Check-in'));
+
+    await waitFor(() => expect(getByText('Could not save. Try again.')).toBeTruthy());
+    expect(getByLabelText('Save Check-in')).toBeTruthy();
+    expect(getByText('Retry')).toBeTruthy();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('a flare check-in saves with dayStatus flare', async () => {
+    const { getByLabelText, getByText } = renderWizard({ date: '2026-08-22', isFlare: true });
+    await waitFor(() => expect(getByText('1 of 4')).toBeTruthy());
+    fireEvent.press(getByLabelText('Next'));
+    fireEvent.press(getByLabelText('Next'));
+    fireEvent.press(getByLabelText('Next'));
+
+    fireEvent.press(getByLabelText('Save Check-in'));
+
+    await waitFor(() => expect(checkInRepo.upsertByDate).toHaveBeenCalledTimes(1));
+    expect(jest.mocked(checkInRepo.upsertByDate).mock.calls[0][0].dayStatus).toBe('flare');
+    expect(jest.mocked(checkInRepo.upsertByDate).mock.calls[0][0].isFlare).toBe(true);
   });
 });

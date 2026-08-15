@@ -1,4 +1,4 @@
-import type { BodyMap, Stool, Symptoms, Teen } from '../../data/models/checkIn';
+import type { BodyMap, Mood, Stool, Symptoms, Teen, WeightUnit } from '../../data/models/checkIn';
 
 /**
  * In-progress editing shape for the whole 5-step wizard — a superset of
@@ -9,9 +9,8 @@ import type { BodyMap, Stool, Symptoms, Teen } from '../../data/models/checkIn';
  * directly.
  *
  * ST-112 (pain/bodyMap/descriptors), ST-114 (stool), ST-115 (symptoms),
- * ST-231 (teen), and ST-116 (waterGlasses/weight/foodNote/notes) each own
- * filling in their slice of this shape — ST-111 just needs it to exist,
- * fully defaulted, so the wizard has something to persist from step one.
+ * ST-231 (teen), and ST-116 (mood/water/weight/foodNote/notes) each own
+ * filling in their slice of this shape.
  */
 export interface CheckInDraft {
   date: string;
@@ -25,8 +24,10 @@ export interface CheckInDraft {
   teen?: Teen;
   waterGlasses: number;
   weight?: number;
+  weightUnit?: WeightUnit;
   foodNote?: string;
   notes?: string;
+  mood?: Mood;
 }
 
 export function createDefaultDraft(date: string, isFlare: boolean): CheckInDraft {
