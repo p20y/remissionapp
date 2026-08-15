@@ -1,46 +1,32 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Pressable, StyleSheet, Text } from 'react-native';
 
-import { useTheme } from '../theme';
-import PlaceholderScreen from './PlaceholderScreen';
+import { CheckInProvider } from '../features/checkin/CheckInContext';
+import CheckInWizard from '../features/checkin/CheckInWizard';
+import { todayDateString } from '../lib/dates';
+import { useProfile } from './providers/ProfileProvider';
 import type { RootStackParamList } from './types';
 
 type CheckInModalScreenProps = NativeStackScreenProps<RootStackParamList, 'CheckInModal'>;
 
 /**
- * Stands in for the real 5-step check-in wizard (ST-111 onward). For ST-003
- * this proves the full-screen modal presentation and close behavior work;
- * the real wizard replaces this component's body, not its route.
+ * Hosts the 5-step check-in wizard (ST-111 scaffold; ST-112 onward fill in
+ * each step's real content). Reachable from Home's flare button
+ * (`isFlare: true`) or Track's "Daily check-in" (`isFlare: false`) — see
+ * ARCHITECTURE §10.
  */
 export default function CheckInModalScreen({ navigation, route }: CheckInModalScreenProps) {
-  const theme = useTheme();
+  const { profile } = useProfile();
   const isFlare = route.params?.isFlare ?? false;
+  const initialStep = route.params?.initialStep;
 
   return (
-    <PlaceholderScreen
-      title={isFlare ? 'Flare check-in' : 'Daily check-in'}
-      subtitle="The 5-step wizard lands in ST-111 through ST-117."
+    <CheckInProvider
+      date={todayDateString()}
+      isFlare={isFlare}
+      isTeen={profile?.isTeen ?? false}
+      initialStep={initialStep}
     >
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Close check-in"
-        onPress={() => navigation.goBack()}
-        style={[styles.button, { borderColor: theme.colors.primary }]}
-      >
-        <Text style={[theme.type.body, { color: theme.colors.primary, fontWeight: '700' }]}>
-          ✕ Close
-        </Text>
-      </Pressable>
-    </PlaceholderScreen>
+      <CheckInWizard onClose={() => navigation.goBack()} />
+    </CheckInProvider>
   );
 }
-
-const styles = StyleSheet.create({
-  button: {
-    marginTop: 12,
-    paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 12,
-    borderWidth: 1.5,
-  },
-});
