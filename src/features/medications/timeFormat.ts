@@ -43,3 +43,12 @@ export function nextScheduledTime(times: string[], now: Date = new Date()): stri
 
   return upcoming ?? sorted[0];
 }
+
+/** "Morning"/"Afternoon"/"Evening"/"Night" — the taken-state label format BACKLOG ST-203 AC #1 quotes ("Morning ✓"). */
+export function timeOfDayLabel(hhmm: string): string {
+  const { hour24 } = parseTimeOfDay(hhmm);
+  if (hour24 >= 5 && hour24 < 12) return 'Morning';
+  if (hour24 >= 12 && hour24 < 17) return 'Afternoon';
+  if (hour24 >= 17 && hour24 < 21) return 'Evening';
+  return 'Night';
+}

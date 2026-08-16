@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { navigationRef } from '../../app/navigationRef';
 import {
   cancelMedicationReminders,
+  dismissPresentedMedicationNotifications,
   getNotificationPermissionStatus,
   initNotificationHandling,
   requestNotificationPermission,
@@ -17,6 +18,8 @@ jest.mock('expo-notifications', () => ({
   getAllScheduledNotificationsAsync: jest.fn(),
   cancelScheduledNotificationAsync: jest.fn(),
   scheduleNotificationAsync: jest.fn(),
+  getPresentedNotificationsAsync: jest.fn(),
+  dismissNotificationAsync: jest.fn(),
   setNotificationHandler: jest.fn(),
   addNotificationResponseReceivedListener: jest.fn(() => ({ remove: jest.fn() })),
 }));
@@ -30,6 +33,8 @@ const mockRequestPermissions = Notifications.requestPermissionsAsync as jest.Moc
 const mockGetAllScheduled = Notifications.getAllScheduledNotificationsAsync as jest.Mock;
 const mockCancel = Notifications.cancelScheduledNotificationAsync as jest.Mock;
 const mockSchedule = Notifications.scheduleNotificationAsync as jest.Mock;
+const mockGetPresented = Notifications.getPresentedNotificationsAsync as jest.Mock;
+const mockDismiss = Notifications.dismissNotificationAsync as jest.Mock;
 const mockAddResponseListener = Notifications.addNotificationResponseReceivedListener as jest.Mock;
 
 const humira = {
@@ -47,6 +52,8 @@ beforeEach(() => {
   mockGetAllScheduled.mockReset().mockResolvedValue([]);
   mockCancel.mockReset().mockResolvedValue(undefined);
   mockSchedule.mockReset().mockResolvedValue('id');
+  mockGetPresented.mockReset().mockResolvedValue([]);
+  mockDismiss.mockReset().mockResolvedValue(undefined);
   mockAddResponseListener.mockReset().mockReturnValue({ remove: jest.fn() });
   (navigationRef.isReady as jest.Mock).mockReset();
   (navigationRef.navigate as jest.Mock).mockReset();
@@ -66,6 +73,27 @@ describe('cancelMedicationReminders', () => {
     expect(mockCancel).toHaveBeenCalledTimes(2);
     expect(mockCancel).toHaveBeenCalledWith('medication-med-1-dose-1800');
     expect(mockCancel).toHaveBeenCalledWith('medication-med-1-fridge-1730');
+  });
+});
+
+describe('dismissPresentedMedicationNotifications', () => {
+  it('dismisses only currently-presented notifications belonging to this medication', async () => {
+    mockGetPresented.mockResolvedValue([
+      { request: { identifier: 'medication-med-1-dose-0800' } },
+      { request: { identifier: 'medication-med-2-dose-0800' } },
+      { request: { identifier: 'checkin-reminder' } },
+    ]);
+
+    await dismissPresentedMedicationNotifications('med-1');
+
+    expect(mockDismiss).toHaveBeenCalledTimes(1);
+    expect(mockDismiss).toHaveBeenCalledWith('medication-med-1-dose-0800');
+  });
+
+  it('does nothing when nothing is currently presented', async () => {
+    mockGetPresented.mockResolvedValue([]);
+    await dismissPresentedMedicationNotifications('med-1');
+    expect(mockDismiss).not.toHaveBeenCalled();
   });
 });
 

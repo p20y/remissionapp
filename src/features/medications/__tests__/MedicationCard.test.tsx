@@ -1,7 +1,17 @@
-import { render } from '@testing-library/react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 
-import type { MedicationRecord } from '../../../data/repos/medicationRepo';
+import type { DoseRecord, MedicationRecord } from '../../../data/repos/medicationRepo';
 import { MedicationCard } from '../MedicationCard';
+
+function makeDose(overrides: Partial<DoseRecord> = {}): DoseRecord {
+  return {
+    id: '2026-08-15_08:00',
+    scheduledFor: { seconds: new Date('2026-08-15T08:00:00').getTime() / 1000, nanoseconds: 0 },
+    createdAt: { seconds: 1_700_000_000, nanoseconds: 0 },
+    updatedAt: { seconds: 1_700_000_000, nanoseconds: 0 },
+    ...overrides,
+  };
+}
 
 function makeMedication(overrides: Partial<MedicationRecord> = {}): MedicationRecord {
   return {
@@ -50,5 +60,42 @@ describe('MedicationCard', () => {
   it('does not show a site line for non-injectable medications', () => {
     const { queryByText } = render(<MedicationCard medication={makeMedication()} onPress={jest.fn()} />);
     expect(queryByText(/Next site/)).toBeNull();
+  });
+
+  it('renders an untaken dose as "Morning · 8:00 am" with an "I took it" button', () => {
+    const { getByText, getByLabelText } = render(
+      <MedicationCard medication={makeMedication()} doses={[makeDose()]} onPress={jest.fn()} />
+    );
+    expect(getByText('Morning · 8:00 am')).toBeTruthy();
+    expect(getByLabelText("I took morning's dose")).toBeTruthy();
+  });
+
+  it('renders a taken dose as "Morning ✓"', () => {
+    const taken = makeDose({ takenAt: { seconds: 1_755_000_000, nanoseconds: 0 } });
+    const { getByText, queryByLabelText } = render(
+      <MedicationCard medication={makeMedication()} doses={[taken]} onPress={jest.fn()} />
+    );
+    expect(getByText('Morning ✓')).toBeTruthy();
+    expect(queryByLabelText("I took morning's dose")).toBeNull();
+  });
+
+  it('pressing "I took it" calls onMarkDoseTaken with the dose id', () => {
+    const onMarkDoseTaken = jest.fn();
+    const { getByLabelText } = render(
+      <MedicationCard medication={makeMedication()} doses={[makeDose()]} onPress={jest.fn()} onMarkDoseTaken={onMarkDoseTaken} />
+    );
+
+    fireEvent.press(getByLabelText("I took morning's dose"));
+    expect(onMarkDoseTaken).toHaveBeenCalledWith('2026-08-15_08:00');
+  });
+
+  it('tapping the card body (not a dose row) still calls onPress', () => {
+    const onPress = jest.fn();
+    const { getByLabelText } = render(
+      <MedicationCard medication={makeMedication()} doses={[makeDose()]} onPress={onPress} />
+    );
+
+    fireEvent.press(getByLabelText('Mesalamine, Pill'));
+    expect(onPress).toHaveBeenCalledTimes(1);
   });
 });

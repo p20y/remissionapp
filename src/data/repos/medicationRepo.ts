@@ -3,11 +3,15 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
+  query,
   serverTimestamp,
+  setDoc,
   updateDoc,
+  where,
 } from 'firebase/firestore';
 
 import {
@@ -24,6 +28,8 @@ import {
   type PostDoseLog,
   type PostDoseLogWrite,
 } from '../models';
+import { materializeDoses } from '../../lib/materializeDoses';
+import { toDateString } from '../../lib/dates';
 import { omitUndefined } from './omitUndefined';
 import { parseDocument } from './parseDocument';
 import { userCollection } from './paths';
@@ -52,6 +58,27 @@ function postDoseCol(medId: string) {
 function toTimestamp(value: Date | { seconds: number; nanoseconds: number }): Timestamp {
   if (value instanceof Date) return Timestamp.fromDate(value);
   return new Timestamp(value.seconds, value.nanoseconds);
+}
+
+/** Deterministic dose-doc id so materializing is naturally idempotent — no query-then-check race, just a get-then-set-if-absent. */
+function doseDocId(date: string, time: string): string {
+  return `${date}_${time}`;
+}
+
+function scheduledForTimestamp(date: string, time: string): Timestamp {
+  const [hour, minute] = time.split(':').map(Number);
+  const at = new Date(`${date}T00:00:00`);
+  at.setHours(hour, minute, 0, 0);
+  return Timestamp.fromDate(at);
+}
+
+async function fetchDosesInRange(medId: string, startDate: string, endDate: string): Promise<DoseRecord[]> {
+  const start = Timestamp.fromDate(new Date(`${startDate}T00:00:00`));
+  const end = Timestamp.fromDate(new Date(`${endDate}T23:59:59.999`));
+  const snap = await getDocs(query(dosesCol(medId), where('scheduledFor', '>=', start), where('scheduledFor', '<=', end)));
+  return snap.docs
+    .map((item) => ({ id: item.id, ...parseDocument(doseSchema, item.ref.path, item.data()) }))
+    .sort((a, b) => a.scheduledFor.seconds - b.scheduledFor.seconds);
 }
 
 export const medicationRepo = {
@@ -136,6 +163,56 @@ export const medicationRepo = {
     if (scheduledFor !== undefined) payload.scheduledFor = toTimestamp(scheduledFor);
     if (takenAt !== undefined) payload.takenAt = toTimestamp(takenAt);
     await updateDoc(doc(dosesCol(medId), doseId), payload);
+  },
+
+  async listDosesForDate(medId: string, date: string): Promise<DoseRecord[]> {
+    return fetchDosesInRange(medId, date, date);
+  },
+
+  async listDosesInRange(medId: string, startDate: string, endDate: string): Promise<DoseRecord[]> {
+    return fetchDosesInRange(medId, startDate, endDate);
+  },
+
+  /**
+   * Lazily creates any of `date`'s dose docs that don't exist yet, from the
+   * medication's own schedule (BACKLOG ST-203 AC #2) — safe to call every
+   * time the list screen loads/refocuses, since the deterministic doc id
+   * means an already-materialized dose (and its `takenAt`) is never
+   * touched. Returns every dose for that date, sorted by time.
+   */
+  async materializeDosesForDate(med: MedicationRecord, date: string): Promise<DoseRecord[]> {
+    const createdDate = toDateString(new Date(med.createdAt.seconds * 1000));
+    const slots = materializeDoses({ schedule: med.schedule, createdDate }, date);
+
+    await Promise.all(
+      slots.map(async (slot) => {
+        const ref = doc(dosesCol(med.id), doseDocId(date, slot.time));
+        const snap = await getDoc(ref);
+        if (snap.exists()) return;
+        await setDoc(ref, {
+          scheduledFor: scheduledForTimestamp(date, slot.time),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      })
+    );
+
+    return fetchDosesInRange(med.id, date, date);
+  },
+
+  async markDoseTaken(medId: string, doseId: string, takenAt: Date = new Date()): Promise<void> {
+    await updateDoc(doc(dosesCol(medId), doseId), {
+      takenAt: Timestamp.fromDate(takenAt),
+      updatedAt: serverTimestamp(),
+    });
+  },
+
+  /** Clears `takenAt` — intentionally a hard clear (Firestore's `deleteField()`), not `updateDose`, which only ever sets fields it's given. */
+  async undoDoseTaken(medId: string, doseId: string): Promise<void> {
+    await updateDoc(doc(dosesCol(medId), doseId), {
+      takenAt: deleteField(),
+      updatedAt: serverTimestamp(),
+    });
   },
 
   async getPostDoseLog(medId: string, logId: string): Promise<PostDoseLogRecord | null> {

@@ -1,4 +1,4 @@
-import { formatTimeOfDay, nextScheduledTime, toTimeOfDay } from '../timeFormat';
+import { formatTimeOfDay, nextScheduledTime, timeOfDayLabel, toTimeOfDay } from '../timeFormat';
 
 describe('toTimeOfDay', () => {
   it('pads hour and minute to two digits', () => {
@@ -42,5 +42,18 @@ describe('nextScheduledTime', () => {
   it('treats a time exactly at now as still upcoming', () => {
     const now = new Date('2026-08-15T08:00:00');
     expect(nextScheduledTime(['08:00'], now)).toBe('08:00');
+  });
+});
+
+describe('timeOfDayLabel', () => {
+  it('labels each part of the day', () => {
+    expect(timeOfDayLabel('05:00')).toBe('Morning');
+    expect(timeOfDayLabel('11:59')).toBe('Morning');
+    expect(timeOfDayLabel('12:00')).toBe('Afternoon');
+    expect(timeOfDayLabel('16:59')).toBe('Afternoon');
+    expect(timeOfDayLabel('17:00')).toBe('Evening');
+    expect(timeOfDayLabel('20:59')).toBe('Evening');
+    expect(timeOfDayLabel('21:00')).toBe('Night');
+    expect(timeOfDayLabel('02:00')).toBe('Night');
   });
 });

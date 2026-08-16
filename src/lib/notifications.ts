@@ -102,6 +102,23 @@ export async function cancelMedicationReminders(medId: string): Promise<void> {
 }
 
 /**
+ * Marking a dose taken should clear that occurrence's "pending reminder"
+ * (BACKLOG ST-203 AC #5). Dose reminders are *repeating* daily triggers
+ * (ST-202), not one-shot per-occurrence notifications, so there's no
+ * single future occurrence to cancel without also killing tomorrow's —
+ * this instead dismisses any already-*delivered* notification for the
+ * medication currently sitting in the notification tray, which is the
+ * "pending" (unacknowledged) reminder from the user's point of view.
+ * Future recurring fires are untouched.
+ */
+export async function dismissPresentedMedicationNotifications(medId: string): Promise<void> {
+  const presented = await Notifications.getPresentedNotificationsAsync();
+  const prefix = medicationPrefix(medId);
+  const mine = presented.filter((n) => n.request.identifier.startsWith(prefix));
+  await Promise.all(mine.map((n) => Notifications.dismissNotificationAsync(n.request.identifier)));
+}
+
+/**
  * Schedules one repeating-daily notification per `schedule.times` entry
  * (AC #3), plus — for injectables — a "take it out of the fridge" nudge 30
  * minutes before each dose time (AC #5, same system, no separate

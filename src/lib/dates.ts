@@ -16,3 +16,10 @@ export function addDays(date: Date, delta: number): Date {
   next.setDate(next.getDate() + delta);
   return next;
 }
+
+/** Calendar days from `fromDate` to `toDate` (both `YYYY-MM-DD`), positive when `toDate` is later. Rounded to absorb any DST hour shift. */
+export function diffInDays(fromDate: string, toDate: string): number {
+  const from = new Date(`${fromDate}T00:00:00`);
+  const to = new Date(`${toDate}T00:00:00`);
+  return Math.round((to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000));
+}

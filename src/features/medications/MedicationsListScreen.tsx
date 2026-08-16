@@ -1,38 +1,49 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { Card, Pill } from '../../components';
-import type { MedicationRecord } from '../../data/repos/medicationRepo';
+import { Card } from '../../components';
+import type { DoseRecord, MedicationRecord } from '../../data/repos/medicationRepo';
 import { useTheme } from '../../theme';
 import { MedicationCard } from './MedicationCard';
 
 export interface MedicationsListScreenProps {
   medications: MedicationRecord[];
   loading: boolean;
+  /** Today's materialized dose slots, keyed by medication id (BACKLOG ST-203). */
+  dosesByMedId: Record<string, DoseRecord[]>;
+  /** "Taken 27 of your last 30 doses." or "—" — always a display-ready string, never a raw number (AC #4/#6). */
+  adherenceCopy: string;
   onAddMedication: () => void;
   onEditMedication: (id: string) => void;
+  onMarkDoseTaken: (medicationId: string, doseId: string) => void;
+  onUndoDoseTaken: (medicationId: string, doseId: string) => void;
 }
 
 /**
- * Medications list (BACKLOG ST-201 AC #1/#6). Pure/props-driven so it's
- * testable without a navigator — the data fetch + refetch-on-focus lives in
- * the app-level MedicationsScreen wrapper, same split as Home/HomeScreen.
+ * Medications list (BACKLOG ST-201 AC #1/#6, ST-203 AC #1/#4). Pure/props-
+ * driven so it's testable without a navigator — the data fetch + refetch-
+ * on-focus lives in the app-level MedicationsScreen wrapper, same split as
+ * Home/HomeScreen.
  */
 export default function MedicationsListScreen({
   medications,
   loading,
+  dosesByMedId,
+  adherenceCopy,
   onAddMedication,
   onEditMedication,
+  onMarkDoseTaken,
+  onUndoDoseTaken,
 }: MedicationsListScreenProps) {
   const theme = useTheme();
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: theme.colors.bg }]} edges={['top', 'bottom']}>
       <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.headerRow}>
+        <View>
           <Text style={[theme.type.h1, { color: theme.colors.ink }]}>Medications</Text>
-          {/* No fake adherence numbers before ST-203 computes the real one (AC #6). */}
-          <Pill label="—" variant="info" />
+          {/* "—" until there's anything scheduled yet — never a fake number (AC #6). */}
+          <Text style={[theme.type.sub, { color: theme.colors.sub }]}>{adherenceCopy}</Text>
         </View>
 
         {loading ? (
@@ -45,7 +56,14 @@ export default function MedicationsListScreen({
           </Card>
         ) : (
           medications.map((medication) => (
-            <MedicationCard key={medication.id} medication={medication} onPress={() => onEditMedication(medication.id)} />
+            <MedicationCard
+              key={medication.id}
+              medication={medication}
+              doses={dosesByMedId[medication.id] ?? []}
+              onPress={() => onEditMedication(medication.id)}
+              onMarkDoseTaken={(doseId) => onMarkDoseTaken(medication.id, doseId)}
+              onUndoDoseTaken={(doseId) => onUndoDoseTaken(medication.id, doseId)}
+            />
           ))
         )}
 
@@ -72,11 +90,6 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     padding: 16,
     gap: 12,
-  },
-  headerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
   },
   loading: {
     minHeight: 80,
