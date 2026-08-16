@@ -1,6 +1,7 @@
 import {
   Timestamp,
   addDoc,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -67,6 +68,10 @@ export const mealLogRepo = {
       payload.time = toTimestamp(time);
     }
     await updateDoc(doc(col(), id), payload);
+  },
+
+  async delete(id: string): Promise<void> {
+    await deleteDoc(doc(col(), id));
   },
 
   async listByDateRange(startDate: DateString, endDate: DateString): Promise<MealLogRecord[]> {

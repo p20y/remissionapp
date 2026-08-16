@@ -32,9 +32,15 @@ export type OnboardingStackParamList = {
 
 export type MainTabParamList = {
   Home: undefined;
-  Track: undefined;
+  Track: NavigatorScreenParams<TrackStackParamList>;
   Calendar: undefined;
   More: NavigatorScreenParams<MoreStackParamList>;
+};
+
+/** ST-221 will add Bathroom trends here per ARCHITECTURE §10's nav map. */
+export type TrackStackParamList = {
+  TrackHome: undefined;
+  MealLog: undefined;
 };
 
 /**

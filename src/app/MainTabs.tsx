@@ -5,7 +5,7 @@ import CalendarScreen from '../features/calendar/CalendarScreen';
 import { useTheme } from '../theme';
 import HomeTabScreen from './HomeTabScreen';
 import MoreStack from './MoreStack';
-import TrackTabScreen from './TrackTabScreen';
+import TrackStack from './TrackStack';
 import type { MainTabParamList } from './types';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
@@ -61,7 +61,7 @@ export default function MainTabs() {
       />
       <Tab.Screen
         name="Track"
-        component={TrackTabScreen}
+        component={TrackStack}
         options={{ tabBarIcon: ({ focused }) => <TabIcon focused={focused} /> }}
       />
       <Tab.Screen
