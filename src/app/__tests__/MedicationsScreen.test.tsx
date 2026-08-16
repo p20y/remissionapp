@@ -159,8 +159,18 @@ describe('MedicationsScreen', () => {
     await waitFor(() => expect(getByText('Two quick questions about how the spot feels — 10 seconds')).toBeTruthy());
   });
 
-  it('does not prompt for a non-injectable medication', async () => {
+  it('also prompts for an oral (pill/liquid) medication (ST-205 AC #1 — same prompt component)', async () => {
     mockList.mockResolvedValue([{ ...humira, type: 'pill' as const }]);
+    const { getByLabelText, getByText } = renderScreen();
+    await waitFor(() => expect(getByLabelText("I took evening's dose")).toBeTruthy());
+
+    fireEvent.press(getByLabelText("I took evening's dose"));
+
+    await waitFor(() => expect(getByText('Two quick questions about how the spot feels — 10 seconds')).toBeTruthy());
+  });
+
+  it('does not prompt for a medication type with no post-dose form defined (infusion/biologic)', async () => {
+    mockList.mockResolvedValue([{ ...humira, type: 'infusion' as const }]);
     const { getByLabelText, queryByText } = renderScreen();
     await waitFor(() => expect(getByLabelText("I took evening's dose")).toBeTruthy());
 
@@ -209,5 +219,37 @@ describe('MedicationsScreen', () => {
     );
     expect(queryByText('Two quick questions about how the spot feels — 10 seconds')).toBeNull();
     expect(navigation.navigate).not.toHaveBeenCalled();
+  });
+
+  it('"Open" routes to PostDoseLogOral for a pill/liquid medication', async () => {
+    mockList.mockResolvedValue([{ ...humira, type: 'pill' as const }]);
+    const { getByLabelText, navigation } = renderScreen();
+    await waitFor(() => expect(getByLabelText("I took evening's dose")).toBeTruthy());
+    fireEvent.press(getByLabelText("I took evening's dose"));
+    await waitFor(() => expect(getByLabelText('Open')).toBeTruthy());
+
+    fireEvent.press(getByLabelText('Open'));
+
+    expect(navigation.navigate).toHaveBeenCalledWith('PostDoseLogOral', {
+      medicationId: 'med-1',
+      doseId: '2026-08-15_18:00',
+    });
+  });
+
+  it('the "Edit log" long-press option navigates to the post-dose form for an already-logged dose', async () => {
+    mockMaterialize.mockResolvedValue([{ ...untakenDose, postDoseLogId: 'log-1', takenAt: { seconds: 1, nanoseconds: 0 } }]);
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _msg, buttons) => {
+      buttons?.find((b) => b.text === 'Edit log')?.onPress?.();
+    });
+    const { getByLabelText, navigation } = renderScreen();
+    await waitFor(() => expect(getByLabelText('Evening, taken. Long-press to undo.')).toBeTruthy());
+
+    fireEvent(getByLabelText('Evening, taken. Long-press to undo.'), 'longPress');
+
+    expect(navigation.navigate).toHaveBeenCalledWith('PostDoseLogInjectable', {
+      medicationId: 'med-1',
+      doseId: '2026-08-15_18:00',
+    });
+    alertSpy.mockRestore();
   });
 });

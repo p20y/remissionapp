@@ -22,10 +22,18 @@ export interface MedicationCardProps {
   onPress: () => void;
   onMarkDoseTaken?: (doseId: string) => void;
   onUndoDoseTaken?: (doseId: string) => void;
+  onEditPostDoseLog?: (doseId: string) => void;
 }
 
 /** List-screen card: name+dose, type, next dose time, (injectables only) the next rotation site (ST-201 AC #1), and today's dose rows (ST-203 AC #1). */
-export function MedicationCard({ medication, doses = [], onPress, onMarkDoseTaken, onUndoDoseTaken }: MedicationCardProps) {
+export function MedicationCard({
+  medication,
+  doses = [],
+  onPress,
+  onMarkDoseTaken,
+  onUndoDoseTaken,
+  onEditPostDoseLog,
+}: MedicationCardProps) {
   const theme = useTheme();
   const nextTime = nextScheduledTime(medication.schedule.times);
 
@@ -57,6 +65,7 @@ export function MedicationCard({ medication, doses = [], onPress, onMarkDoseTake
               dose={dose}
               onMarkTaken={() => onMarkDoseTaken?.(dose.id)}
               onUndoTaken={() => onUndoDoseTaken?.(dose.id)}
+              onEditPostDoseLog={() => onEditPostDoseLog?.(dose.id)}
             />
           ))}
         </View>

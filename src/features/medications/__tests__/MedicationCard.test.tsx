@@ -1,3 +1,4 @@
+import { Alert } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 
 import type { DoseRecord, MedicationRecord } from '../../../data/repos/medicationRepo';
@@ -97,5 +98,26 @@ describe('MedicationCard', () => {
 
     fireEvent.press(getByLabelText('Mesalamine, Pill'));
     expect(onPress).toHaveBeenCalledTimes(1);
+  });
+
+  it('forwards "Edit log" through to onEditPostDoseLog with the dose id', () => {
+    const taken = makeDose({ takenAt: { seconds: 1_755_000_000, nanoseconds: 0 }, postDoseLogId: 'log-1' });
+    const onEditPostDoseLog = jest.fn();
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _msg, buttons) => {
+      buttons?.find((b) => b.text === 'Edit log')?.onPress?.();
+    });
+
+    const { getByLabelText } = render(
+      <MedicationCard
+        medication={makeMedication()}
+        doses={[taken]}
+        onPress={jest.fn()}
+        onEditPostDoseLog={onEditPostDoseLog}
+      />
+    );
+    fireEvent(getByLabelText('Morning, taken. Long-press to undo.'), 'longPress');
+
+    expect(onEditPostDoseLog).toHaveBeenCalledWith('2026-08-15_08:00');
+    alertSpy.mockRestore();
   });
 });

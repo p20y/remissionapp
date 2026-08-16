@@ -7,8 +7,11 @@ import { pickPostDosePhoto } from '../postDosePhoto';
 jest.mock('../../../data/repos/medicationRepo', () => ({
   medicationRepo: {
     get: jest.fn(),
+    getDose: jest.fn(),
+    getPostDoseLog: jest.fn(),
     newPostDoseLogId: jest.fn(),
     createPostDoseLogWithId: jest.fn(),
+    updatePostDoseLog: jest.fn(),
     updateDose: jest.fn(),
     update: jest.fn(),
     uploadPostDoseLogPhoto: jest.fn(),
@@ -20,8 +23,11 @@ jest.mock('../postDosePhoto', () => ({
 }));
 
 const mockGet = medicationRepo.get as jest.Mock;
+const mockGetDose = medicationRepo.getDose as jest.Mock;
+const mockGetPostDoseLog = medicationRepo.getPostDoseLog as jest.Mock;
 const mockNewLogId = medicationRepo.newPostDoseLogId as jest.Mock;
 const mockCreateWithId = medicationRepo.createPostDoseLogWithId as jest.Mock;
+const mockUpdatePostDoseLog = medicationRepo.updatePostDoseLog as jest.Mock;
 const mockUpdateDose = medicationRepo.updateDose as jest.Mock;
 const mockUpdateMed = medicationRepo.update as jest.Mock;
 const mockUploadPhoto = medicationRepo.uploadPostDoseLogPhoto as jest.Mock;
@@ -39,10 +45,21 @@ const humira = {
   updatedAt: { seconds: 1_700_000_000, nanoseconds: 0 },
 };
 
+const doseWithoutLog = {
+  id: 'dose-1',
+  scheduledFor: { seconds: 1_755_000_000, nanoseconds: 0 },
+  takenAt: { seconds: 1_755_000_100, nanoseconds: 0 },
+  createdAt: { seconds: 1_700_000_000, nanoseconds: 0 },
+  updatedAt: { seconds: 1_700_000_000, nanoseconds: 0 },
+};
+
 beforeEach(() => {
   mockGet.mockReset().mockResolvedValue(humira);
+  mockGetDose.mockReset().mockResolvedValue(doseWithoutLog);
+  mockGetPostDoseLog.mockReset();
   mockNewLogId.mockReset().mockReturnValue('log-1');
   mockCreateWithId.mockReset().mockResolvedValue(undefined);
+  mockUpdatePostDoseLog.mockReset().mockResolvedValue(undefined);
   mockUpdateDose.mockReset().mockResolvedValue(undefined);
   mockUpdateMed.mockReset().mockResolvedValue(undefined);
   mockUploadPhoto.mockReset().mockResolvedValue('users/alice/postDose/log-1.jpg');
@@ -172,5 +189,49 @@ describe('PostDoseLogInjectableForm', () => {
     mockUploadPhoto.mockResolvedValue('users/alice/postDose/log-1.jpg');
     fireEvent.press(getByLabelText('Retry photo upload'));
     await waitFor(() => expect(getByText('Uploaded ✓')).toBeTruthy());
+  });
+
+  it('loads and pre-fills an existing log when the dose already has one (AC #4 — editing reopens it)', async () => {
+    mockGetDose.mockResolvedValue({ ...doseWithoutLog, postDoseLogId: 'log-1' });
+    mockGetPostDoseLog.mockResolvedValue({
+      injectable: {
+        location: 'right_arm',
+        painAtSite: 4,
+        reactions: ['swelling'],
+        durationText: '2 hours',
+      },
+      createdAt: { seconds: 1_700_000_000, nanoseconds: 0 },
+      updatedAt: { seconds: 1_700_000_000, nanoseconds: 0 },
+    });
+
+    const { getByLabelText } = renderForm();
+
+    await waitFor(() => expect(getByLabelText('Right arm, selected')).toBeTruthy());
+    expect(getByLabelText('Reaction duration').props.value).toBe('2 hours');
+  });
+
+  it('saving an edit calls updatePostDoseLog (not create) and does not re-advance nextSite', async () => {
+    mockGetDose.mockResolvedValue({ ...doseWithoutLog, postDoseLogId: 'log-1' });
+    mockGetPostDoseLog.mockResolvedValue({
+      injectable: { location: 'right_arm', painAtSite: 4, reactions: [] },
+      createdAt: { seconds: 1_700_000_000, nanoseconds: 0 },
+      updatedAt: { seconds: 1_700_000_000, nanoseconds: 0 },
+    });
+
+    const { getByLabelText, onDone } = renderForm();
+    await waitFor(() => expect(getByLabelText('Right arm, selected')).toBeTruthy());
+
+    fireEvent.press(getByLabelText('Save post-dose log'));
+
+    await waitFor(() =>
+      expect(mockUpdatePostDoseLog).toHaveBeenCalledWith(
+        'med-1',
+        'log-1',
+        expect.objectContaining({ injectable: expect.objectContaining({ location: 'right_arm' }) })
+      )
+    );
+    expect(mockCreateWithId).not.toHaveBeenCalled();
+    expect(mockUpdateMed).not.toHaveBeenCalled();
+    await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1));
   });
 });

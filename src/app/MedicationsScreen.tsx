@@ -12,6 +12,13 @@ type Props = NativeStackScreenProps<MoreStackParamList, 'Medications'>;
 
 const ADHERENCE_WINDOW_DAYS = 30;
 
+/** Which post-dose form a medication's type routes to — injectable gets ST-204's, pill/liquid get ST-205's oral one; biologic/infusion have neither defined yet. */
+function postDoseFormFor(type: MedicationRecord['type']): 'PostDoseLogInjectable' | 'PostDoseLogOral' | null {
+  if (type === 'injectable') return 'PostDoseLogInjectable';
+  if (type === 'pill' || type === 'liquid') return 'PostDoseLogOral';
+  return null;
+}
+
 function createdDateOf(med: MedicationRecord): string {
   return toDateString(new Date(med.createdAt.seconds * 1000));
 }
@@ -29,7 +36,11 @@ export default function MedicationsScreen({ navigation }: Props) {
   const [loading, setLoading] = useState(true);
   const [dosesByMedId, setDosesByMedId] = useState<Record<string, DoseRecord[]>>({});
   const [takenCountByMedId, setTakenCountByMedId] = useState<Record<string, number>>({});
-  const [postDosePrompt, setPostDosePrompt] = useState<{ medicationId: string; doseId: string } | null>(null);
+  const [postDosePrompt, setPostDosePrompt] = useState<{
+    medicationId: string;
+    doseId: string;
+    route: 'PostDoseLogInjectable' | 'PostDoseLogOral';
+  } | null>(null);
 
   const refetch = useCallback(() => {
     setLoading(true);
@@ -86,10 +97,12 @@ export default function MedicationsScreen({ navigation }: Props) {
         patchDose(medicationId, doseId, { seconds: Math.floor(now.getTime() / 1000), nanoseconds: 0 });
         setTakenCountByMedId((prev) => ({ ...prev, [medicationId]: (prev[medicationId] ?? 0) + 1 }));
 
-        // Injectable + never prompted before (ST-204 AC #1) — a skip or a
-        // saved log both set one of these on the dose doc, permanently.
-        if (medication?.type === 'injectable' && dose && !dose.postDoseLogId && !dose.postDoseLogSkipped) {
-          setPostDosePrompt({ medicationId, doseId });
+        // Injectable or oral/liquid + never prompted before (ST-204 AC #1,
+        // ST-205 AC #1) — a skip or a saved log both set one of these on
+        // the dose doc, permanently.
+        const route = medication ? postDoseFormFor(medication.type) : null;
+        if (route && dose && !dose.postDoseLogId && !dose.postDoseLogSkipped) {
+          setPostDosePrompt({ medicationId, doseId, route });
         }
       })
       .catch((error) => console.warn('[medications] failed to mark dose taken:', error));
@@ -112,9 +125,9 @@ export default function MedicationsScreen({ navigation }: Props) {
 
   function handleOpenPostDosePrompt() {
     if (!postDosePrompt) return;
-    const { medicationId, doseId } = postDosePrompt;
+    const { medicationId, doseId, route } = postDosePrompt;
     setPostDosePrompt(null);
-    navigation.navigate('PostDoseLogInjectable', { medicationId, doseId });
+    navigation.navigate(route, { medicationId, doseId });
   }
 
   function handleSkipPostDosePrompt() {
@@ -124,6 +137,13 @@ export default function MedicationsScreen({ navigation }: Props) {
     medicationRepo
       .updateDose(medicationId, doseId, { postDoseLogSkipped: true })
       .catch((error) => console.warn('[medications] failed to record post-dose skip:', error));
+  }
+
+  function handleEditPostDoseLog(medicationId: string, doseId: string) {
+    const medication = medications.find((med) => med.id === medicationId);
+    const route = medication ? postDoseFormFor(medication.type) : null;
+    if (!route) return;
+    navigation.navigate(route, { medicationId, doseId });
   }
 
   return (
@@ -139,6 +159,7 @@ export default function MedicationsScreen({ navigation }: Props) {
       onUndoDoseTaken={handleUndoDoseTaken}
       onOpenPostDosePrompt={handleOpenPostDosePrompt}
       onSkipPostDosePrompt={handleSkipPostDosePrompt}
+      onEditPostDoseLog={handleEditPostDoseLog}
     />
   );
 }

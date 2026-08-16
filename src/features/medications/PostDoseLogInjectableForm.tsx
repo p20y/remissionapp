@@ -22,7 +22,14 @@ export interface PostDoseLogInjectableFormProps {
   onCancel: () => void;
 }
 
-/** Screen 13 — the injectable post-dose form (BACKLOG ST-204 AC #2-#5). */
+/**
+ * Screen 13 — the injectable post-dose form (BACKLOG ST-204 AC #2-#5).
+ * A dose has at most one post-dose log: if this dose's `postDoseLogId` is
+ * already set, the existing log is loaded and Save updates it in place
+ * (and skips re-advancing `nextSite`, which only ever happens once, at
+ * creation) — added alongside ST-205's oral form, since a dose row's
+ * "Edit log" long-press can reach either form depending on medication type.
+ */
 export default function PostDoseLogInjectableForm({
   medicationId,
   doseId,
@@ -30,7 +37,8 @@ export default function PostDoseLogInjectableForm({
   onCancel,
 }: PostDoseLogInjectableFormProps) {
   const theme = useTheme();
-  const [logId] = useState(() => medicationRepo.newPostDoseLogId(medicationId));
+  const [logId, setLogId] = useState<string | null>(null);
+  const [existingLogId, setExistingLogId] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [medicationName, setMedicationName] = useState('');
@@ -40,26 +48,42 @@ export default function PostDoseLogInjectableForm({
   const [otherText, setOtherText] = useState('');
   const [durationText, setDurationText] = useState('');
   const [photo, setPhoto] = useState<PhotoState>({ status: 'idle' });
+  const [existingPhotoPath, setExistingPhotoPath] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    medicationRepo
-      .get(medicationId)
-      .then((med) => {
-        if (cancelled || !med) return;
-        setMedicationName(med.name);
-        setSite(med.nextSite ?? INJECTION_SITES[0].value);
+    Promise.all([medicationRepo.get(medicationId), medicationRepo.getDose(medicationId, doseId)])
+      .then(async ([med, dose]) => {
+        if (cancelled) return;
+        if (med) {
+          setMedicationName(med.name);
+          setSite(med.nextSite ?? INJECTION_SITES[0].value);
+        }
+        if (dose?.postDoseLogId) {
+          const existing = await medicationRepo.getPostDoseLog(medicationId, dose.postDoseLogId);
+          if (cancelled || !existing?.injectable) return;
+          setExistingLogId(dose.postDoseLogId);
+          setLogId(dose.postDoseLogId);
+          setSite(existing.injectable.location);
+          setPainAtSite(existing.injectable.painAtSite);
+          setReactions(existing.injectable.reactions);
+          setOtherText(existing.injectable.otherText ?? '');
+          setDurationText(existing.injectable.durationText ?? '');
+          if (existing.injectable.photoPath) setExistingPhotoPath(existing.injectable.photoPath);
+        } else {
+          setLogId(medicationRepo.newPostDoseLogId(medicationId));
+        }
       })
-      .catch((error) => console.warn('[post-dose] failed to load medication:', error))
+      .catch((error) => console.warn('[post-dose] failed to load:', error))
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [medicationId]);
+  }, [medicationId, doseId]);
 
   function handleReactionsChange(next: string[]) {
     setReactions(next);
@@ -67,9 +91,11 @@ export default function PostDoseLogInjectableForm({
   }
 
   async function uploadPickedPhoto(uri: string) {
+    if (!logId) return;
     setPhoto({ status: 'uploading', uri });
     try {
       const path = await medicationRepo.uploadPostDoseLogPhoto(logId, uri);
+      setExistingPhotoPath(null);
       setPhoto({ status: 'uploaded', uri, path });
     } catch (error) {
       console.warn('[post-dose] photo upload failed:', error);
@@ -89,26 +115,35 @@ export default function PostDoseLogInjectableForm({
   }
 
   async function handleSave() {
+    if (!logId) return;
     setSaveError(null);
     setSaving(true);
     try {
-      const med = await medicationRepo.get(medicationId);
-      await medicationRepo.createPostDoseLogWithId(medicationId, logId, {
+      const photoPath = photo.status === 'uploaded' ? photo.path : (existingPhotoPath ?? undefined);
+      const payload = {
         injectable: {
           location: site,
           painAtSite,
           reactions,
           otherText: otherText.trim() || undefined,
           durationText: durationText.trim() || undefined,
-          photoPath: photo.status === 'uploaded' ? photo.path : undefined,
+          photoPath,
         },
-      });
-      await medicationRepo.updateDose(medicationId, doseId, { postDoseLogId: logId });
-      // Rotation advances from the medication's own stored nextSite, not
-      // whichever site was logged this time (AC #4) — the schedule marches
-      // forward independent of any one-off deviation from rotation order.
-      if (med) {
-        await medicationRepo.update(medicationId, { nextSite: nextInjectionSite(med.nextSite) });
+      };
+
+      if (existingLogId) {
+        await medicationRepo.updatePostDoseLog(medicationId, existingLogId, payload);
+      } else {
+        await medicationRepo.createPostDoseLogWithId(medicationId, logId, payload);
+        await medicationRepo.updateDose(medicationId, doseId, { postDoseLogId: logId });
+        // Rotation advances from the medication's own stored nextSite, not
+        // whichever site was logged this time (AC #4) — the schedule
+        // marches forward independent of any one-off deviation from
+        // rotation order. Only on first creation, never on a later edit.
+        const med = await medicationRepo.get(medicationId);
+        if (med) {
+          await medicationRepo.update(medicationId, { nextSite: nextInjectionSite(med.nextSite) });
+        }
       }
       onDone();
     } catch (error) {
@@ -194,7 +229,14 @@ export default function PostDoseLogInjectableForm({
 
         <View style={styles.field}>
           <Text style={[theme.type.label, { color: theme.colors.sub }]}>Photo (optional)</Text>
-          {photo.status === 'idle' ? (
+          {photo.status === 'idle' && existingPhotoPath ? (
+            <View style={styles.photoRow}>
+              <Text style={[theme.type.sub, { color: theme.colors.good, fontWeight: '700' }]}>📷 Photo attached</Text>
+              <Pressable accessibilityRole="button" accessibilityLabel="Replace photo" onPress={() => void handlePickPhoto()}>
+                <Text style={[theme.type.sub, { color: theme.colors.primary, fontWeight: '700' }]}>Replace</Text>
+              </Pressable>
+            </View>
+          ) : photo.status === 'idle' ? (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Add a photo"

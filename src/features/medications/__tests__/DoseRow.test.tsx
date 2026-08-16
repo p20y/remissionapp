@@ -67,4 +67,37 @@ describe('DoseRow', () => {
     expect(onUndoTaken).not.toHaveBeenCalled();
     alertSpy.mockRestore();
   });
+
+  it('offers "Edit log" alongside Undo once a post-dose log exists, and wires it', () => {
+    const taken = makeDose({ takenAt: { seconds: 1_755_000_000, nanoseconds: 0 }, postDoseLogId: 'log-1' });
+    const onEditPostDoseLog = jest.fn();
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _msg, buttons) => {
+      buttons?.find((b) => b.text === 'Edit log')?.onPress?.();
+    });
+
+    const { getByLabelText } = render(
+      <DoseRow dose={taken} onMarkTaken={jest.fn()} onUndoTaken={jest.fn()} onEditPostDoseLog={onEditPostDoseLog} />
+    );
+    fireEvent(getByLabelText('Evening, taken. Long-press to undo.'), 'longPress');
+
+    expect(onEditPostDoseLog).toHaveBeenCalledTimes(1);
+    alertSpy.mockRestore();
+  });
+
+  it('does not offer "Edit log" when no post-dose log exists yet', () => {
+    const taken = makeDose({ takenAt: { seconds: 1_755_000_000, nanoseconds: 0 } });
+    const onEditPostDoseLog = jest.fn();
+    let capturedButtons: Array<{ text?: string }> | undefined;
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((_title, _msg, buttons) => {
+      capturedButtons = buttons;
+    });
+
+    const { getByLabelText } = render(
+      <DoseRow dose={taken} onMarkTaken={jest.fn()} onUndoTaken={jest.fn()} onEditPostDoseLog={onEditPostDoseLog} />
+    );
+    fireEvent(getByLabelText('Evening, taken. Long-press to undo.'), 'longPress');
+
+    expect(capturedButtons?.some((b) => b.text === 'Edit log')).toBe(false);
+    alertSpy.mockRestore();
+  });
 });

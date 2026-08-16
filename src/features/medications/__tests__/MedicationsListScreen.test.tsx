@@ -41,6 +41,7 @@ function renderScreen(overrides: Partial<MedicationsListScreenProps> = {}) {
     onUndoDoseTaken: jest.fn(),
     onOpenPostDosePrompt: jest.fn(),
     onSkipPostDosePrompt: jest.fn(),
+    onEditPostDoseLog: jest.fn(),
     ...overrides,
   };
   return { ...render(<MedicationsListScreen {...props} />), props };

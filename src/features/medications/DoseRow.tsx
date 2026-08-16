@@ -13,20 +13,25 @@ export interface DoseRowProps {
   dose: DoseRecord;
   onMarkTaken: () => void;
   onUndoTaken: () => void;
+  /** Only meaningful once `dose.postDoseLogId` is set — offered as a second long-press option so "at most one log, editing reopens it" (ST-205 AC #4) has a real entry point. */
+  onEditPostDoseLog?: () => void;
 }
 
 /** One of today's scheduled doses — a "✓ I took it" button, or the "Morning ✓" taken state with long-press-to-undo (BACKLOG ST-203 AC #1/#3). */
-export function DoseRow({ dose, onMarkTaken, onUndoTaken }: DoseRowProps) {
+export function DoseRow({ dose, onMarkTaken, onUndoTaken, onEditPostDoseLog }: DoseRowProps) {
   const theme = useTheme();
   const time = doseTimeOf(dose);
   const label = timeOfDayLabel(time);
   const taken = dose.takenAt !== undefined;
+  const hasPostDoseLog = dose.postDoseLogId !== undefined;
 
   function handleLongPress() {
-    Alert.alert(`Undo ${label.toLowerCase()} dose?`, 'This clears today’s "taken" mark for this dose.', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Undo', style: 'destructive', onPress: onUndoTaken },
-    ]);
+    const buttons: Parameters<typeof Alert.alert>[2] = [{ text: 'Cancel', style: 'cancel' }];
+    if (hasPostDoseLog && onEditPostDoseLog) {
+      buttons.push({ text: 'Edit log', onPress: onEditPostDoseLog });
+    }
+    buttons.push({ text: 'Undo', style: 'destructive', onPress: onUndoTaken });
+    Alert.alert(`${label} dose`, 'This clears today’s "taken" mark for this dose.', buttons);
   }
 
   if (taken) {

@@ -9,6 +9,7 @@ import MedicationFormScreen from './MedicationFormScreen';
 import MedicationsScreen from './MedicationsScreen';
 import NotificationsDebugScreen from './NotificationsDebugScreen';
 import PostDoseLogInjectableScreen from './PostDoseLogInjectableScreen';
+import PostDoseLogOralScreen from './PostDoseLogOralScreen';
 import type { MoreStackParamList } from './types';
 
 const Stack = createNativeStackNavigator<MoreStackParamList>();
@@ -76,6 +77,7 @@ export default function MoreStack() {
       <Stack.Screen name="Medications" component={MedicationsScreen} />
       <Stack.Screen name="MedicationForm" component={MedicationFormScreen} />
       <Stack.Screen name="PostDoseLogInjectable" component={PostDoseLogInjectableScreen} />
+      <Stack.Screen name="PostDoseLogOral" component={PostDoseLogOralScreen} />
       <Stack.Screen name="NotificationsDebug" component={NotificationsDebugScreen} />
     </Stack.Navigator>
   );

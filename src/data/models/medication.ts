@@ -76,3 +76,5 @@ export type DoseWrite = z.infer<typeof doseWriteSchema>;
 export type Dose = z.infer<typeof doseSchema>;
 export type PostDoseLogWrite = z.infer<typeof postDoseLogWriteSchema>;
 export type PostDoseLog = z.infer<typeof postDoseLogSchema>;
+export type Onset = z.infer<typeof onsetSchema>;
+export type Overall = z.infer<typeof overallSchema>;

@@ -22,6 +22,7 @@ export interface MedicationsListScreenProps {
   onUndoDoseTaken: (medicationId: string, doseId: string) => void;
   onOpenPostDosePrompt: () => void;
   onSkipPostDosePrompt: () => void;
+  onEditPostDoseLog: (medicationId: string, doseId: string) => void;
 }
 
 /**
@@ -42,6 +43,7 @@ export default function MedicationsListScreen({
   onUndoDoseTaken,
   onOpenPostDosePrompt,
   onSkipPostDosePrompt,
+  onEditPostDoseLog,
 }: MedicationsListScreenProps) {
   const theme = useTheme();
 
@@ -73,6 +75,7 @@ export default function MedicationsListScreen({
               onPress={() => onEditMedication(medication.id)}
               onMarkDoseTaken={(doseId) => onMarkDoseTaken(medication.id, doseId)}
               onUndoDoseTaken={(doseId) => onUndoDoseTaken(medication.id, doseId)}
+              onEditPostDoseLog={(doseId) => onEditPostDoseLog(medication.id, doseId)}
             />
           ))
         )}
