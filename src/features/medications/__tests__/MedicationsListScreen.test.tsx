@@ -34,10 +34,13 @@ function renderScreen(overrides: Partial<MedicationsListScreenProps> = {}) {
     loading: false,
     dosesByMedId: {},
     adherenceCopy: '—',
+    postDosePrompt: null,
     onAddMedication: jest.fn(),
     onEditMedication: jest.fn(),
     onMarkDoseTaken: jest.fn(),
     onUndoDoseTaken: jest.fn(),
+    onOpenPostDosePrompt: jest.fn(),
+    onSkipPostDosePrompt: jest.fn(),
     ...overrides,
   };
   return { ...render(<MedicationsListScreen {...props} />), props };
@@ -91,5 +94,26 @@ describe('MedicationsListScreen', () => {
 
     fireEvent.press(getByLabelText("I took evening's dose"));
     expect(onMarkDoseTaken).toHaveBeenCalledWith('med-1', '2026-08-15_18:00');
+  });
+
+  it('shows the post-dose prompt when set, and wires Open/Skip', () => {
+    const onOpenPostDosePrompt = jest.fn();
+    const onSkipPostDosePrompt = jest.fn();
+    const { getByText, getByLabelText } = renderScreen({
+      postDosePrompt: { medicationId: 'med-1', doseId: '2026-08-15_18:00' },
+      onOpenPostDosePrompt,
+      onSkipPostDosePrompt,
+    });
+
+    expect(getByText('Two quick questions about how the spot feels — 10 seconds')).toBeTruthy();
+    fireEvent.press(getByLabelText('Open'));
+    expect(onOpenPostDosePrompt).toHaveBeenCalledTimes(1);
+    fireEvent.press(getByLabelText('Skip'));
+    expect(onSkipPostDosePrompt).toHaveBeenCalledTimes(1);
+  });
+
+  it('hides the post-dose prompt when not set', () => {
+    const { queryByText } = renderScreen({ postDosePrompt: null });
+    expect(queryByText('Two quick questions about how the spot feels — 10 seconds')).toBeNull();
   });
 });

@@ -13,6 +13,7 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore';
+import { ref as storageRef, uploadBytes } from 'firebase/storage';
 
 import {
   doseSchema,
@@ -30,9 +31,11 @@ import {
 } from '../models';
 import { materializeDoses } from '../../lib/materializeDoses';
 import { toDateString } from '../../lib/dates';
+import { storage } from '../firebase';
 import { omitUndefined } from './omitUndefined';
 import { parseDocument } from './parseDocument';
 import { userCollection } from './paths';
+import { requireUid } from './requireUid';
 
 export type MedicationRecord = Medication & { id: string };
 export type DoseRecord = Dose & { id: string };
@@ -230,6 +233,40 @@ export const medicationRepo = {
       updatedAt: serverTimestamp(),
     });
     return ref.id;
+  },
+
+  /**
+   * A postDoseLogs id, generated client-side without writing anything yet.
+   * ST-204's photo upload needs the log's own id *before* the log exists
+   * (the Storage path is `users/{uid}/postDose/{docId}.jpg`) — allocate it
+   * here, upload against it, then create the doc at that same id via
+   * `createPostDoseLogWithId`.
+   */
+  newPostDoseLogId(medId: string): string {
+    return doc(postDoseCol(medId)).id;
+  },
+
+  async createPostDoseLogWithId(medId: string, logId: string, input: PostDoseLogWrite): Promise<void> {
+    const parsed = postDoseLogWriteSchema.parse(input);
+    await setDoc(doc(postDoseCol(medId), logId), {
+      ...omitUndefined(parsed),
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+  },
+
+  /**
+   * Uploads a post-dose photo to `users/{uid}/postDose/{logId}.jpg` and
+   * returns the storage *path* — never a public URL (BACKLOG ST-204 AC #3).
+   * Callers read it back with Storage's `getDownloadURL` only when actually
+   * displaying it, keeping the doc itself free of any shareable link.
+   */
+  async uploadPostDoseLogPhoto(logId: string, localUri: string): Promise<string> {
+    const path = `users/${requireUid()}/postDose/${logId}.jpg`;
+    const response = await fetch(localUri);
+    const blob = await response.blob();
+    await uploadBytes(storageRef(storage, path), blob, { contentType: 'image/jpeg' });
+    return path;
   },
 
   async updatePostDoseLog(

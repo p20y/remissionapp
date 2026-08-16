@@ -33,6 +33,10 @@ export const doseWriteSchema = z.object({
   scheduledFor: timestampSchema,
   takenAt: timestampSchema.optional(),
   skipped: z.boolean().optional(),
+  /** Set once a post-dose log has been created for this dose (ST-204/205). */
+  postDoseLogId: z.string().optional(),
+  /** Set when the user explicitly skips the post-dose prompt — the gate that keeps a skipped dose from ever being re-prompted (ST-204 AC #1). */
+  postDoseLogSkipped: z.boolean().optional(),
 });
 
 export const doseSchema = doseWriteSchema.extend(timestampsSchema.shape);

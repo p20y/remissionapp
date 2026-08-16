@@ -47,6 +47,8 @@ export type MoreStackParamList = {
   ComponentGallery: undefined;
   Medications: undefined;
   MedicationForm: { medicationId?: string } | undefined;
+  /** Screen 13 (ST-204) — reached from the post-dose prompt after marking an injectable dose taken. */
+  PostDoseLogInjectable: { medicationId: string; doseId: string };
   /** Dev-only (ST-202 AC #3) — lists currently-scheduled local notifications. */
   NotificationsDebug: undefined;
 };

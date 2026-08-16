@@ -5,6 +5,7 @@ import { Card } from '../../components';
 import type { DoseRecord, MedicationRecord } from '../../data/repos/medicationRepo';
 import { useTheme } from '../../theme';
 import { MedicationCard } from './MedicationCard';
+import { PostDoseLogPrompt } from './PostDoseLogPrompt';
 
 export interface MedicationsListScreenProps {
   medications: MedicationRecord[];
@@ -13,10 +14,14 @@ export interface MedicationsListScreenProps {
   dosesByMedId: Record<string, DoseRecord[]>;
   /** "Taken 27 of your last 30 doses." or "—" — always a display-ready string, never a raw number (AC #4/#6). */
   adherenceCopy: string;
+  /** Set right after marking an injectable dose taken; cleared on Open/Skip (BACKLOG ST-204 AC #1). */
+  postDosePrompt: { medicationId: string; doseId: string } | null;
   onAddMedication: () => void;
   onEditMedication: (id: string) => void;
   onMarkDoseTaken: (medicationId: string, doseId: string) => void;
   onUndoDoseTaken: (medicationId: string, doseId: string) => void;
+  onOpenPostDosePrompt: () => void;
+  onSkipPostDosePrompt: () => void;
 }
 
 /**
@@ -30,10 +35,13 @@ export default function MedicationsListScreen({
   loading,
   dosesByMedId,
   adherenceCopy,
+  postDosePrompt,
   onAddMedication,
   onEditMedication,
   onMarkDoseTaken,
   onUndoDoseTaken,
+  onOpenPostDosePrompt,
+  onSkipPostDosePrompt,
 }: MedicationsListScreenProps) {
   const theme = useTheme();
 
@@ -45,6 +53,8 @@ export default function MedicationsListScreen({
           {/* "—" until there's anything scheduled yet — never a fake number (AC #6). */}
           <Text style={[theme.type.sub, { color: theme.colors.sub }]}>{adherenceCopy}</Text>
         </View>
+
+        {postDosePrompt ? <PostDoseLogPrompt onOpen={onOpenPostDosePrompt} onSkip={onSkipPostDosePrompt} /> : null}
 
         {loading ? (
           <View accessibilityLabel="Loading medications" style={styles.loading} />

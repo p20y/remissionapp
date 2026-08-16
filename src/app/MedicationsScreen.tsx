@@ -29,6 +29,7 @@ export default function MedicationsScreen({ navigation }: Props) {
   const [loading, setLoading] = useState(true);
   const [dosesByMedId, setDosesByMedId] = useState<Record<string, DoseRecord[]>>({});
   const [takenCountByMedId, setTakenCountByMedId] = useState<Record<string, number>>({});
+  const [postDosePrompt, setPostDosePrompt] = useState<{ medicationId: string; doseId: string } | null>(null);
 
   const refetch = useCallback(() => {
     setLoading(true);
@@ -76,11 +77,20 @@ export default function MedicationsScreen({ navigation }: Props) {
 
   function handleMarkDoseTaken(medicationId: string, doseId: string) {
     const now = new Date();
+    const medication = medications.find((med) => med.id === medicationId);
+    const dose = (dosesByMedId[medicationId] ?? []).find((d) => d.id === doseId);
+
     medicationRepo
       .markDoseTaken(medicationId, doseId, now)
       .then(() => {
         patchDose(medicationId, doseId, { seconds: Math.floor(now.getTime() / 1000), nanoseconds: 0 });
         setTakenCountByMedId((prev) => ({ ...prev, [medicationId]: (prev[medicationId] ?? 0) + 1 }));
+
+        // Injectable + never prompted before (ST-204 AC #1) — a skip or a
+        // saved log both set one of these on the dose doc, permanently.
+        if (medication?.type === 'injectable' && dose && !dose.postDoseLogId && !dose.postDoseLogSkipped) {
+          setPostDosePrompt({ medicationId, doseId });
+        }
       })
       .catch((error) => console.warn('[medications] failed to mark dose taken:', error));
 
@@ -100,16 +110,35 @@ export default function MedicationsScreen({ navigation }: Props) {
       .catch((error) => console.warn('[medications] failed to undo dose:', error));
   }
 
+  function handleOpenPostDosePrompt() {
+    if (!postDosePrompt) return;
+    const { medicationId, doseId } = postDosePrompt;
+    setPostDosePrompt(null);
+    navigation.navigate('PostDoseLogInjectable', { medicationId, doseId });
+  }
+
+  function handleSkipPostDosePrompt() {
+    if (!postDosePrompt) return;
+    const { medicationId, doseId } = postDosePrompt;
+    setPostDosePrompt(null);
+    medicationRepo
+      .updateDose(medicationId, doseId, { postDoseLogSkipped: true })
+      .catch((error) => console.warn('[medications] failed to record post-dose skip:', error));
+  }
+
   return (
     <MedicationsListScreen
       medications={medications}
       loading={loading}
       dosesByMedId={dosesByMedId}
       adherenceCopy={adherenceCopy}
+      postDosePrompt={postDosePrompt}
       onAddMedication={() => navigation.navigate('MedicationForm', {})}
       onEditMedication={(medicationId) => navigation.navigate('MedicationForm', { medicationId })}
       onMarkDoseTaken={handleMarkDoseTaken}
       onUndoDoseTaken={handleUndoDoseTaken}
+      onOpenPostDosePrompt={handleOpenPostDosePrompt}
+      onSkipPostDosePrompt={handleSkipPostDosePrompt}
     />
   );
 }

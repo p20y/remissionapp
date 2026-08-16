@@ -14,6 +14,7 @@ jest.mock('../../data/repos/medicationRepo', () => ({
     listDosesInRange: jest.fn(),
     markDoseTaken: jest.fn(),
     undoDoseTaken: jest.fn(),
+    updateDose: jest.fn(),
   },
 }));
 
@@ -26,6 +27,7 @@ const mockMaterialize = medicationRepo.materializeDosesForDate as jest.Mock;
 const mockListInRange = medicationRepo.listDosesInRange as jest.Mock;
 const mockMarkTaken = medicationRepo.markDoseTaken as jest.Mock;
 const mockUndoTaken = medicationRepo.undoDoseTaken as jest.Mock;
+const mockUpdateDose = medicationRepo.updateDose as jest.Mock;
 const mockDismiss = dismissPresentedMedicationNotifications as jest.Mock;
 
 const humira = {
@@ -74,6 +76,7 @@ beforeEach(() => {
   mockListInRange.mockReset().mockResolvedValue([]);
   mockMarkTaken.mockReset().mockResolvedValue(undefined);
   mockUndoTaken.mockReset().mockResolvedValue(undefined);
+  mockUpdateDose.mockReset().mockResolvedValue(undefined);
   mockDismiss.mockReset().mockResolvedValue(undefined);
 });
 
@@ -145,5 +148,66 @@ describe('MedicationsScreen', () => {
     await waitFor(() => expect(getByLabelText("I took evening's dose")).toBeTruthy());
     expect(mockList).toHaveBeenCalledTimes(1);
     alertSpy.mockRestore();
+  });
+
+  it('marking an injectable dose taken shows the post-dose prompt', async () => {
+    const { getByLabelText, getByText } = renderScreen();
+    await waitFor(() => expect(getByLabelText("I took evening's dose")).toBeTruthy());
+
+    fireEvent.press(getByLabelText("I took evening's dose"));
+
+    await waitFor(() => expect(getByText('Two quick questions about how the spot feels — 10 seconds')).toBeTruthy());
+  });
+
+  it('does not prompt for a non-injectable medication', async () => {
+    mockList.mockResolvedValue([{ ...humira, type: 'pill' as const }]);
+    const { getByLabelText, queryByText } = renderScreen();
+    await waitFor(() => expect(getByLabelText("I took evening's dose")).toBeTruthy());
+
+    fireEvent.press(getByLabelText("I took evening's dose"));
+
+    await waitFor(() => expect(mockMarkTaken).toHaveBeenCalledTimes(1));
+    expect(queryByText('Two quick questions about how the spot feels — 10 seconds')).toBeNull();
+  });
+
+  it('does not re-prompt a dose that was already skipped', async () => {
+    mockMaterialize.mockResolvedValue([{ ...untakenDose, postDoseLogSkipped: true }]);
+    const { getByLabelText, queryByText } = renderScreen();
+    await waitFor(() => expect(getByLabelText("I took evening's dose")).toBeTruthy());
+
+    fireEvent.press(getByLabelText("I took evening's dose"));
+
+    await waitFor(() => expect(mockMarkTaken).toHaveBeenCalledTimes(1));
+    expect(queryByText('Two quick questions about how the spot feels — 10 seconds')).toBeNull();
+  });
+
+  it('"Open" navigates to PostDoseLogInjectable with the medication/dose ids and dismisses the prompt', async () => {
+    const { getByLabelText, queryByText, navigation } = renderScreen();
+    await waitFor(() => expect(getByLabelText("I took evening's dose")).toBeTruthy());
+    fireEvent.press(getByLabelText("I took evening's dose"));
+    await waitFor(() => expect(getByLabelText('Open')).toBeTruthy());
+
+    fireEvent.press(getByLabelText('Open'));
+
+    expect(navigation.navigate).toHaveBeenCalledWith('PostDoseLogInjectable', {
+      medicationId: 'med-1',
+      doseId: '2026-08-15_18:00',
+    });
+    expect(queryByText('Two quick questions about how the spot feels — 10 seconds')).toBeNull();
+  });
+
+  it('"Skip" records postDoseLogSkipped and dismisses the prompt without navigating', async () => {
+    const { getByLabelText, queryByText, navigation } = renderScreen();
+    await waitFor(() => expect(getByLabelText("I took evening's dose")).toBeTruthy());
+    fireEvent.press(getByLabelText("I took evening's dose"));
+    await waitFor(() => expect(getByLabelText('Skip')).toBeTruthy());
+
+    fireEvent.press(getByLabelText('Skip'));
+
+    await waitFor(() =>
+      expect(mockUpdateDose).toHaveBeenCalledWith('med-1', '2026-08-15_18:00', { postDoseLogSkipped: true })
+    );
+    expect(queryByText('Two quick questions about how the spot feels — 10 seconds')).toBeNull();
+    expect(navigation.navigate).not.toHaveBeenCalled();
   });
 });
